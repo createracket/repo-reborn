@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Combine Jungle's B2B/B2C creator inputs into one admin entry while retaining both account records, all 13 posts and independent off-by-default channel switches; verified signed-in desktop/mobile and reload.
+
 - [x] Add optional month or exact-date choices to Jungle content ideas; exact-date ideas appear on the live calendar and exports with short idea-type tags. Verified validation, month picker, real submission, persistence, short labels, and test-data cleanup.
 
 - [x] Add Jungle-only opt-in calendar idea submissions with visitor category/name/text fields, immediate live display, admin-panel notifications, and admin email alerts; verified submission, persistence, email delivery, planner task, mobile layout, and admin removal.

@@ -1,5 +1,7 @@
 # Project architecture decisions
 
+- Jungle's two brand creator accounts share one admin creator group via reportCreatorGroups while retaining their saved account ids and post ownership, so combining inputs does not lose handles, metrics or creator connections.
+
 - Brief video sorting uses dnd-kit handles and atomically reorders video/cover/playback field groups in the form or duplicate section content; the normal brief save persists order without a new schema.
 
 - ClipCard uses per-video saved inline choices for official Instagram/TikTok players, preserving seller-stories' existing inline default when unset; Dropbox files keep native playback and folders remain links because they serve archives.

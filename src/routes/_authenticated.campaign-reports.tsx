@@ -90,6 +90,8 @@ import { ReportDraftSettings } from "@/components/reports/ReportDraftSettings";
 import { reviewEnabled } from "@/lib/report-review";
 import { channelThumbnails, type CalendarBrandChannels } from "@/lib/report-calendar-channels";
 import { PostBrandChannels } from "@/components/reports/PostBrandChannels";
+import { reportCreatorGroups } from "@/lib/report-creator-groups";
+import { JungleCreatorAccountFields } from "@/components/reports/JungleCreatorAccountFields";
 
 const sb = supabase as any;
 
@@ -1418,13 +1420,14 @@ function ReportDetailView({
             <p className="text-sm text-muted-foreground">No creators yet.</p>
           ) : (
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onCreatorDragEnd}>
-              <SortableContext items={creators.map((c) => c.id)} strategy={verticalListSortingStrategy}>
+              <SortableContext items={reportCreatorGroups(report.slug, creators).map((group) => group.creator.id)} strategy={verticalListSortingStrategy}>
                 <div className="space-y-4">
-                  {creators.map((c) => (
+                  {reportCreatorGroups(report.slug, creators).map(({ creator: c, accounts }) => (
                     <CreatorRow
                       key={c.id}
                       creator={c}
-                      posts={posts.filter((p) => p.creator_id === c.id)}
+                      accounts={accounts}
+                      posts={posts.filter((p) => accounts.some((account) => account.id === p.creator_id))}
                       onChanged={onChanged}
                       categories={categories}
                       showNewFollowers={newFollowersEnabled(report.slug)}
@@ -1445,6 +1448,7 @@ function ReportDetailView({
 
 function CreatorRow({
   creator,
+  accounts = [creator],
   posts,
   onChanged,
   categories,
@@ -1452,6 +1456,7 @@ function CreatorRow({
   brandThumbnails,
 }: {
   creator: Creator;
+  accounts?: Creator[];
   posts: Post[];
   onChanged: () => Promise<void>;
   categories: string[];
@@ -1463,6 +1468,7 @@ function CreatorRow({
   const [handle, setHandle] = useState(creator.handle ?? "");
   const [avatar, setAvatar] = useState(creator.avatar_url ?? "");
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const combined = accounts.length > 1;
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: creator.id,
@@ -1540,8 +1546,8 @@ function CreatorRow({
   }
 
   async function deleteCreator() {
-    if (!confirm("Delete this creator and all their posts?")) return;
-    const { error } = await sb.from("campaign_report_creators").delete().eq("id", creator.id);
+    if (!confirm(combined ? "Delete both Jungle accounts and all their posts?" : "Delete this creator and all their posts?")) return;
+    const { error } = await sb.from("campaign_report_creators").delete().in("id", accounts.map((account) => account.id));
     if (error) return toast.error(error.message);
     await onChanged();
   }
@@ -1601,6 +1607,11 @@ function CreatorRow({
         >
           <GripVertical className="size-4" />
         </button>
+        {combined && <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="flex shrink-0 gap-1">{accounts.map((account) => account.avatar_url ? <img key={account.id} src={account.avatar_url} alt={account.name} className="size-10 rounded object-cover" /> : null)}</span>
+          <span className="font-medium">Jungle Merch &amp; Merch Jungle</span>
+        </div>}
+        {!combined && <>
         <div className="flex items-center gap-2">
           <div className="size-10 shrink-0 overflow-hidden rounded-full border border-border/60 bg-muted">
             {avatar ? (
@@ -1684,10 +1695,11 @@ function CreatorRow({
             </Button>
           </div>
         </div>
-
+        </>}
       </div>
       {open && (
         <div className="border-t border-border/60 p-4 space-y-4">
+          {combined && accounts.map((account) => <JungleCreatorAccountFields key={account.id} account={account} onChanged={onChanged} />)}
           <CreatorPostingDates
             creatorId={creator.id}
             postingDate={(creator as any).posting_date}
@@ -1704,7 +1716,7 @@ function CreatorRow({
               <SortableContext items={posts.map((p) => p.id)} strategy={verticalListSortingStrategy}>
                 <div className="space-y-3">
                   {posts.map((p) => (
-                    <PostEditor key={p.id} post={p} onChanged={onChanged} creatorName={creator.name} showNewFollowers={showNewFollowers} brandThumbnails={brandThumbnails} />
+                    <PostEditor key={p.id} post={p} onChanged={onChanged} creatorName={accounts.find((account) => account.id === p.creator_id)?.name ?? creator.name} showNewFollowers={showNewFollowers} brandThumbnails={brandThumbnails} />
                   ))}
                 </div>
               </SortableContext>
