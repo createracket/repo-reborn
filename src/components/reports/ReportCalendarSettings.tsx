@@ -10,6 +10,7 @@ import { reportCalendarPlatforms } from "@/lib/report-calendar-platforms";
 import { compareCalendarEvents, REPORT_CALENDAR_TIMEZONE, validCalendarTime } from "@/lib/report-calendar-time";
 import { calendarEntriesByLive } from "@/lib/report-calendar-live";
 import { calendarBrandChannels, channelThumbnails, fillChannelThumbnails, selectedCalendarChannels, type CalendarBrandChannels, type JungleChannel } from "@/lib/report-calendar-channels";
+import { ReportCalendarIdeaSettings } from "@/components/reports/ReportCalendarIdeaSettings";
 
 const sb = supabase as any;
 
@@ -274,6 +275,7 @@ export function ReportCalendarSettings({
           <div className="text-sm font-medium">Show calendar view</div>
           <Switch checked={on} onCheckedChange={toggle} />
         </div>
+        {reportSlug === "jungle" && <ReportCalendarIdeaSettings reportId={reportId} />}
         <div className="rounded-lg border border-border/60 p-3">
           <div className="text-sm font-medium">Key events</div>
           <div className="mt-1 text-xs text-muted-foreground">

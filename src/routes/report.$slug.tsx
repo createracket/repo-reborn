@@ -30,6 +30,7 @@ import { ReportReviewSection } from "@/components/reports/ReportReviewSection";
 import { reviewEnabled } from "@/lib/report-review";
 import { channelThumbnails, type CalendarBrandChannels } from "@/lib/report-calendar-channels";
 import { PostBrandIcons } from "@/components/reports/PostBrandChannels";
+import { calendarIdeaFeatureEnabled } from "@/lib/report-calendar-ideas";
 
 // Posts load in batches of 18 so the first screen lands on full rows of six.
 const POSTS_PER_LOAD = 18;
@@ -159,6 +160,7 @@ function PublicReportPage() {
   const [report, setReport] = useState<PublicReport | null>(null);
   const [hasListening, setHasListening] = useState(false);
   const [hasReview, setHasReview] = useState(false);
+  const [ideaSubmissionsOn, setIdeaSubmissionsOn] = useState(false);
   const loadReviewDrafts = useServerFn(getReviewDrafts);
   useEffect(() => {
     let cancelled = false;
@@ -167,6 +169,11 @@ function PublicReportPage() {
     }
     if (reviewEnabled(slug)) {
       loadReviewDrafts({ data: { slug } }).then((rows) => { if (!cancelled) setHasReview((rows ?? []).length > 0); }, () => {});
+    }
+    if (calendarIdeaFeatureEnabled(slug)) {
+      supabase.rpc("calendar_idea_submissions_enabled", { _slug: slug }).then(({ data }) => { if (!cancelled) setIdeaSubmissionsOn(data === true); });
+    } else {
+      setIdeaSubmissionsOn(false);
     }
     return () => { cancelled = true; };
   }, [slug, refreshTick]);
@@ -403,7 +410,7 @@ function PublicReportPage() {
   const hasExtraMentions = creators.some((c) => c.posts.some((p) => !!p.extra_mention));
   const allPosts = scopedCreators.flatMap((c) => c.posts);
   const hasPosts = creators.some((c) => c.posts.length > 0);
-  const hasCalendar = !!report?.show_calendar && (((report?.calendar_events ?? []) as CalendarEvent[]).length > 0 || creators.some((c) => datesOf(c as never).length > 0));
+  const hasCalendar = !!report?.show_calendar && (ideaSubmissionsOn || ((report?.calendar_events ?? []) as CalendarEvent[]).length > 0 || creators.some((c) => datesOf(c as never).length > 0));
   const availableViews = ([
     ...(hasPosts ? ["posts" as const] : []),
     ...(hasCalendar ? ["calendar" as const] : []),
@@ -713,6 +720,8 @@ function PublicReportPage() {
             slug={report.slug}
             creators={creators}
             events={(report.calendar_events ?? []) as CalendarEvent[]}
+            ideaSubmissionsEnabled={ideaSubmissionsOn}
+            refreshTick={refreshTick}
             onPick={(id) => {
               setSortMode("creator");
               setView("posts");

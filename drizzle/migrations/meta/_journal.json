@@ -281,6 +281,20 @@
       "when": 1794888852268,
       "tag": "0039_restrict_example_opportunities_select",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796267371997,
+      "tag": "0040_add_jungle_calendar_idea_submissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796267459257,
+      "tag": "0041_expose_enabled_jungle_calendar_ideas",
+      "breakpoints": true
     }
   ]
 }

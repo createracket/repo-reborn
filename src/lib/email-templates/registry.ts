@@ -7,6 +7,7 @@ import { template as statsSubmitted } from './stats-submitted'
 import { template as statsCheck } from './stats-check'
 import { template as adCodeRequest } from './ad-code-request'
 import { template as adCodeSubmitted } from './ad-code-submitted'
+import { template as calendarIdeaSubmitted } from './calendar-idea-submitted'
 
 
 export interface TemplateEntry {
@@ -33,6 +34,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'stats-check': statsCheck,
   'ad-code-request': adCodeRequest,
   'ad-code-submitted': adCodeSubmitted,
+  'calendar-idea-submitted': calendarIdeaSubmitted,
 }
 
 export interface ResolvedEmail {

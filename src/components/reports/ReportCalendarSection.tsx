@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { reportCalendarPlatforms } from "@/lib/report-calendar-platforms";
 import { skipsLoneSundayWeek } from "@/lib/report-calendar-grid";
 import { REPORT_CALENDAR_TIMEZONE } from "@/lib/report-calendar-time";
+import { ReportCalendarIdeas } from "@/components/reports/ReportCalendarIdeas";
 import {
   RosterCalendar,
   CalendarSnapshotContent,
@@ -25,12 +26,16 @@ export function ReportCalendarSection({
   creators,
   events,
   onPick,
+  ideaSubmissionsEnabled = false,
+  refreshTick = 0,
 }: {
   title: string;
   slug: string;
   creators: CalendarCreator[];
   events: CalendarEvent[];
   onPick: (id: string) => void;
+  ideaSubmissionsEnabled?: boolean;
+  refreshTick?: number;
 }) {
   const [month, setMonth] = useState<Date | undefined>(undefined);
   const [snapping, setSnapping] = useState(false);
@@ -88,6 +93,7 @@ export function ReportCalendarSection({
 
   return (
     <section className="mt-6">
+      <ReportCalendarIdeas slug={slug} enabled={ideaSubmissionsEnabled} refreshTick={refreshTick} />
       <div className="mb-3 flex flex-wrap justify-end gap-2">
         <Button size="sm" variant="purple" onClick={exportCsv}>
           <Download className="mr-1.5 size-3.5" />
