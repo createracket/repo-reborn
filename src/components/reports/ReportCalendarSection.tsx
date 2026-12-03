@@ -7,7 +7,7 @@ import { reportCalendarPlatforms } from "@/lib/report-calendar-platforms";
 import { skipsLoneSundayWeek } from "@/lib/report-calendar-grid";
 import { REPORT_CALENDAR_TIMEZONE } from "@/lib/report-calendar-time";
 import { calendarIdeaCalendarEvents, type CalendarIdeaSubmission } from "@/lib/report-calendar-ideas";
-import { ReportCalendarIdeas } from "@/components/reports/ReportCalendarIdeas";
+import { ReportCalendarIdeas, ReportCalendarIdeaList } from "@/components/reports/ReportCalendarIdeas";
 import {
   RosterCalendar,
   CalendarSnapshotContent,
@@ -118,6 +118,7 @@ export function ReportCalendarSection({
         onPick={onPick}
         skipLoneSundayWeek={skipsLoneSundayWeek(slug)}
       />
+      <ReportCalendarIdeaList ideas={ideas} />
       <div aria-hidden style={{ position: "fixed", top: 0, left: -10000 }}>
         <div ref={snapRef}>
           <CalendarSnapshotContent title={title} month={snapMonth} creators={creators} events={allEvents} />

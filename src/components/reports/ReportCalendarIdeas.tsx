@@ -190,29 +190,33 @@ export function ReportCalendarIdeas({
           </Button>
         </form>
       )}
+    </section>
+  );
+}
 
-      {ideas.length > 0 && (
-        <div className="mt-5 border-t border-border/60 pt-5">
-          <h3 className="text-sm font-semibold">Latest ideas <span className="font-normal text-muted-foreground">({ideas.length})</span></h3>
-          <div className="mt-3 grid gap-3 md:grid-cols-2">
-            {ideas.map((idea) => {
-              const timingLabel = calendarIdeaTimingLabel(idea);
-              return (
-                <article key={idea.id} className="min-w-0 rounded-xl border border-border/60 bg-background p-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge className="bg-pink-accent text-pink-ink hover:bg-pink-accent">{calendarIdeaCategoryLabel(idea.category)}</Badge>
-                    {timingLabel && <Badge variant="outline">{timingLabel}</Badge>}
-                    <span className="text-xs text-muted-foreground">
-                      {idea.author_name || "Anonymous"} · {new Date(idea.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}
-                    </span>
-                  </div>
-                  <p className="mt-2 whitespace-pre-wrap break-words text-sm">{idea.body}</p>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      )}
+/** Submitted ideas list — rendered below the content calendar so the calendar stays up top. */
+export function ReportCalendarIdeaList({ ideas }: { ideas: CalendarIdeaSubmission[] }) {
+  if (ideas.length === 0) return null;
+  return (
+    <section aria-label="Latest content ideas" className="mt-6 rounded-2xl border border-border/60 bg-card p-4 sm:p-5">
+      <h3 className="text-sm font-semibold">Latest ideas <span className="font-normal text-muted-foreground">({ideas.length})</span></h3>
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
+        {ideas.map((idea) => {
+          const timingLabel = calendarIdeaTimingLabel(idea);
+          return (
+            <article key={idea.id} className="min-w-0 rounded-xl border border-border/60 bg-background p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className="bg-pink-accent text-pink-ink hover:bg-pink-accent">{calendarIdeaCategoryLabel(idea.category)}</Badge>
+                {timingLabel && <Badge variant="outline">{timingLabel}</Badge>}
+                <span className="text-xs text-muted-foreground">
+                  {idea.author_name || "Anonymous"} · {new Date(idea.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}
+                </span>
+              </div>
+              <p className="mt-2 whitespace-pre-wrap break-words text-sm">{idea.body}</p>
+            </article>
+          );
+        })}
+      </div>
     </section>
   );
 }
