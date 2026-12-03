@@ -92,6 +92,7 @@ import { channelThumbnails, type CalendarBrandChannels } from "@/lib/report-cale
 import { PostBrandChannels } from "@/components/reports/PostBrandChannels";
 import { reportCreatorGroups } from "@/lib/report-creator-groups";
 import { JungleCreatorAccountFields } from "@/components/reports/JungleCreatorAccountFields";
+import { reportPostSource } from "@/lib/report-post-link";
 
 const sb = supabase as any;
 
@@ -2034,14 +2035,17 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
     }
     setScraping(true);
     try {
-      const result = await scrape({ data: { url: form.post_url.trim() } });
+      const source = reportPostSource(form.post_url, detectPlatform(form.post_url) ?? form.platform);
+      const { error: sourceError } = await sb.from("campaign_report_posts").update(source).eq("id", post.id);
+      if (sourceError) throw sourceError;
+      const result = await scrape({ data: { url: source.post_url } });
       if (!result.ok) {
         toast.error(result.error);
         setScraping(false);
         return;
       }
       const m = result.metrics;
-      const detected = detectPlatform(form.post_url) ?? form.platform;
+      const detected = source.platform;
       // Keep a thumbnail we already host (uploaded or mirrored) — refreshing
       // metrics must never swap it for a short-lived platform CDN link.
       const keepExisting = form.thumbnail_url.includes("/storage/v1/object/public/");
@@ -2061,10 +2065,10 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
       setForm((f) => ({ ...f, ...patch }));
 
       // Persist the scraped metrics + timestamp
-      await sb
+      const { error: metricsError } = await sb
         .from("campaign_report_posts")
         .update({
-          platform: detected,
+          ...source,
           thumbnail_url: patch.thumbnail_url || null,
           caption: patch.caption || null,
           posted_at: patch.posted_at ? new Date(patch.posted_at).toISOString() : null,
@@ -2081,6 +2085,7 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
           metrics_updated_at: new Date().toISOString(),
         })
         .eq("id", post.id);
+      if (metricsError) throw metricsError;
       toast.success("Metrics fetched");
       await onChanged();
     } catch (e) {
@@ -2119,6 +2124,9 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
           value={form.post_url}
           onChange={(e) => set("post_url", e.target.value)}
         />
+        <Button size="sm" onClick={savePost} disabled={saving || scraping}>
+          {saving ? "Saving…" : "Save post"}
+        </Button>
         <Button size="sm" variant="outline" onClick={handleScrape} disabled={scraping}>
           <RefreshCw className={"mr-2 size-4 " + (scraping ? "animate-spin" : "")} />
           {scraping ? "Fetching…" : "Fetch metrics"}
@@ -2393,9 +2401,6 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
         <div className="flex gap-2">
           <Button size="sm" variant="ghost" onClick={deletePost}>
             <Trash2 className="mr-2 size-4" /> Delete
-          </Button>
-          <Button size="sm" onClick={savePost} disabled={saving}>
-            {saving ? "Saving…" : "Save post"}
           </Button>
         </div>
       </div>

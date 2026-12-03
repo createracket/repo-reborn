@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Restore six Stand Atlantic URLs from matching retained scraper results; preserve source URLs before/with metric fetches across all report builders; move Save post into each entry's visible top row. Verified saved URL survives Save/reload and desktop/mobile placement.
+- [ ] Restore five older Stand Atlantic October URLs (Instores, Blind Ranking, already huge, in the building, choose yer fighter); blocked on original links from the user because their saved scraper results have expired.
+
 - [x] Combine Jungle's B2B/B2C creator inputs into one admin entry while retaining both account records, all 13 posts and independent off-by-default channel switches; verified signed-in desktop/mobile and reload.
 
 - [x] Add optional month or exact-date choices to Jungle content ideas; exact-date ideas appear on the live calendar and exports with short idea-type tags. Verified validation, month picker, real submission, persistence, short labels, and test-data cleanup.

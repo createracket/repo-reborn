@@ -1,5 +1,7 @@
 # Project architecture decisions
 
+- Manual metric fetching persists the entered post URL before scraping and with the returned metrics, so refreshes cannot erase an unsaved source link.
+
 - Jungle's two brand creator accounts share one admin creator group via reportCreatorGroups while retaining their saved account ids and post ownership, so combining inputs does not lose handles, metrics or creator connections.
 
 - Brief video sorting uses dnd-kit handles and atomically reorders video/cover/playback field groups in the form or duplicate section content; the normal brief save persists order without a new schema.
