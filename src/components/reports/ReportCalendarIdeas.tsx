@@ -67,7 +67,13 @@ export function ReportCalendarIdeas({ slug, enabled, refreshTick }: { slug: stri
           <h2 className="flex items-center gap-2 font-display text-xl"><Lightbulb className="size-5 text-purple-soft" /> Content ideas</h2>
           <p className="mt-1 text-sm text-muted-foreground">Share an event, promotion or collaboration idea for the campaign.</p>
         </div>
-        <Button type="button" variant="purple" size="sm" onClick={() => setFormOpen((open) => !open)} aria-expanded={formOpen}>
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => setFormOpen((open) => !open)}
+          aria-expanded={formOpen}
+          className="bg-lime text-primary-foreground shadow-sm hover:bg-lime/90 report-light:bg-pink-accent report-light:text-pink-ink report-light:hover:bg-pink-accent/90"
+        >
           {formOpen ? <X className="size-4" /> : <Plus className="size-4" />}
           {formOpen ? "Close form" : "Submit an idea"}
         </Button>
