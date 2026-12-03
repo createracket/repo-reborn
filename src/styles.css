@@ -352,6 +352,30 @@
   border-color: var(--border);
 }
 
+/* Content-ideas panel: the whole box is brand green on the dark canvas and brand
+   pink in light mode so the invite to submit reads as a call to action. */
+.idea-panel {
+  background-color: var(--primary);
+  border-color: color-mix(in oklab, var(--primary) 70%, var(--color-pink-ink));
+  color: var(--color-pink-ink);
+}
+.report-light .idea-panel {
+  background-color: var(--pink-accent);
+  border-color: color-mix(in oklab, var(--pink-accent) 70%, var(--color-pink-ink));
+}
+/* Fields inside the ideas panel sit on a solid surface so typing stays readable
+   on the brand green / pink canvas. */
+.idea-panel input:not([type="hidden"]),
+.idea-panel textarea {
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border-color: color-mix(in oklab, var(--color-pink-ink) 25%, var(--card));
+}
+.idea-panel input::placeholder,
+.idea-panel textarea::placeholder {
+  color: color-mix(in oklab, var(--card-foreground) 55%, transparent);
+}
+
 /* Light mode: the roster notes bullet is pale pink on white, so use brand purple for contrast. */
 .report-light .notes-bullet {
   background-color: var(--purple) !important;

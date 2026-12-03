@@ -94,18 +94,19 @@ export function ReportCalendarIdeas({
   }
 
   return (
-    <section aria-label="Content and post ideas" className="mb-6 rounded-2xl border border-border/60 bg-card p-4 sm:p-5">
+    <section aria-label="Content and post ideas" className="idea-panel mb-6 rounded-2xl border p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 font-display text-xl"><Lightbulb className="size-5 text-purple-soft" /> Content ideas</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Share an event, promotion or collaboration idea for the campaign.</p>
+          <h2 className="flex items-center gap-2 font-display text-xl"><Lightbulb className="size-5 text-pink-ink" /> Content ideas</h2>
+          <p className="mt-1 text-sm text-pink-ink/75">Share an event, promotion or collaboration idea for the campaign.</p>
         </div>
         <Button
           type="button"
+          variant="purple"
           size="sm"
           onClick={() => setFormOpen((open) => !open)}
           aria-expanded={formOpen}
-          className="bg-lime text-primary-foreground shadow-sm hover:bg-lime/90 report-light:bg-pink-accent report-light:text-pink-ink report-light:hover:bg-pink-accent/90"
+          className="shadow-sm"
         >
           {formOpen ? <X className="size-4" /> : <Plus className="size-4" />}
           {formOpen ? "Close form" : "Submit an idea"}
@@ -113,7 +114,7 @@ export function ReportCalendarIdeas({
       </div>
 
       {formOpen && (
-        <form onSubmit={sendIdea} className="mt-5 space-y-4 border-t border-border/60 pt-5">
+        <form onSubmit={sendIdea} className="mt-5 space-y-4 border-t border-pink-ink/25 pt-5">
           <div>
             <label htmlFor="calendar-idea-body" className="text-sm font-medium">Your idea</label>
             <Textarea
@@ -125,14 +126,14 @@ export function ReportCalendarIdeas({
               required
               className="mt-1.5 min-h-28"
             />
-            <p className="mt-1 text-right text-xs text-muted-foreground">{body.length}/{MAX_CALENDAR_IDEA_LENGTH}</p>
+            <p className="mt-1 text-right text-xs text-pink-ink/70">{body.length}/{MAX_CALENDAR_IDEA_LENGTH}</p>
           </div>
           <div>
-            <label htmlFor="calendar-idea-name" className="text-sm font-medium">Your name <span className="font-normal text-muted-foreground">(optional)</span></label>
+            <label htmlFor="calendar-idea-name" className="text-sm font-medium">Your name <span className="font-normal text-pink-ink/70">(optional)</span></label>
             <Input id="calendar-idea-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name (optional)" maxLength={80} className="mt-1.5" />
           </div>
           <fieldset>
-            <legend className="text-sm font-medium">When is it for? <span className="font-normal text-muted-foreground">(optional)</span></legend>
+            <legend className="text-sm font-medium">When is it for? <span className="font-normal text-pink-ink/70">(optional)</span></legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {([
                 ["none", "No date"],
@@ -146,7 +147,7 @@ export function ReportCalendarIdeas({
                   size="sm"
                   aria-pressed={timing === value}
                   onClick={() => setTiming(value)}
-                  className={timing === value ? "bg-pink-accent text-pink-ink hover:bg-pink-accent hover:text-pink-ink" : "border border-border/60 text-muted-foreground"}
+                  className={timing === value ? "bg-purple text-purple-foreground hover:bg-purple hover:text-purple-foreground" : "bg-card/85 text-card-foreground border border-border/30 hover:bg-card"}
                 >
                   {label}
                 </Button>
@@ -154,15 +155,15 @@ export function ReportCalendarIdeas({
             </div>
             {timing === "month" && (
               <div className="mt-3">
-                <label htmlFor="calendar-idea-month" className="text-xs text-muted-foreground">Choose a month</label>
+                <label htmlFor="calendar-idea-month" className="text-xs text-pink-ink/75">Choose a month</label>
                 <Input id="calendar-idea-month" type="month" value={month} onChange={(event) => setMonth(event.target.value)} required className="mt-1.5 w-full sm:w-56" />
               </div>
             )}
             {timing === "date" && (
               <div className="mt-3">
-                <label htmlFor="calendar-idea-date" className="text-xs text-muted-foreground">Choose a date</label>
+                <label htmlFor="calendar-idea-date" className="text-xs text-pink-ink/75">Choose a date</label>
                 <Input id="calendar-idea-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} required className="mt-1.5 w-full sm:w-56" />
-                <p className="mt-1.5 text-xs text-muted-foreground">This idea will also appear on the content calendar.</p>
+                <p className="mt-1.5 text-xs text-pink-ink/75">This idea will also appear on the content calendar.</p>
               </div>
             )}
           </fieldset>
@@ -177,7 +178,7 @@ export function ReportCalendarIdeas({
                   size="sm"
                   aria-pressed={category === value}
                   onClick={() => setCategory(value)}
-                  className={category === value ? "bg-pink-accent text-pink-ink hover:bg-pink-accent hover:text-pink-ink" : "border border-border/60 text-muted-foreground"}
+                  className={category === value ? "bg-purple text-purple-foreground hover:bg-purple hover:text-purple-foreground" : "bg-card/85 text-card-foreground border border-border/30 hover:bg-card"}
                 >
                   {CALENDAR_IDEA_CATEGORY_LABELS[value]}
                 </Button>
@@ -185,7 +186,7 @@ export function ReportCalendarIdeas({
             </div>
           </fieldset>
           <input type="text" name="website" value={website} onChange={(event) => setWebsite(event.target.value)} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
-          <Button type="submit" disabled={busy || !body.trim()}>
+          <Button type="submit" variant="purple" disabled={busy || !body.trim()}>
             <Send className="size-4" /> {busy ? "Submitting…" : "Submit idea"}
           </Button>
         </form>
