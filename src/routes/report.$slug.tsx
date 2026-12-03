@@ -22,6 +22,7 @@ import { type CalendarEvent, datesOf } from "@/components/roster/RosterCalendar"
 import { useServerFn } from "@tanstack/react-start";
 import { getReviewDrafts } from "@/lib/report-review.functions";
 import { ReportCalendarSection } from "@/components/reports/ReportCalendarSection";
+import { showsReportMetrics } from "@/lib/report-metrics-visibility";
 import { compareReportPosts, reportPostTime } from "@/lib/report-post-order";
 import { hasNewFollowers, newFollowersEnabled, orderByNewFollowers } from "@/lib/report-new-followers";
 import { listeningEnabled } from "@/lib/campaign-listening";
@@ -641,7 +642,7 @@ function PublicReportPage() {
             )}
           </div>
         </div>
-        {allPosts.length > 0 && activeView !== "review" && (
+        {allPosts.length > 0 && showsReportMetrics(activeView) && (
           <div
             className={`mt-8 grid gap-3 sm:grid-cols-2 ${
               report.hide_creator_count ? "lg:grid-cols-4" : "lg:grid-cols-5"
@@ -674,7 +675,7 @@ function PublicReportPage() {
           );
         })()}
 
-        {monthFilter !== "all" && filteredCreators.length > 0 && activeView !== "review" && (
+        {monthFilter !== "all" && filteredCreators.length > 0 && showsReportMetrics(activeView) && (
           <div
             className={`mt-4 grid gap-3 sm:grid-cols-2 ${
               report.hide_creator_count ? "lg:grid-cols-4" : "lg:grid-cols-5"
