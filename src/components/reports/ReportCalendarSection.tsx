@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import { Camera, Download } from "lucide-react";
 import { toast } from "sonner";
@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { reportCalendarPlatforms } from "@/lib/report-calendar-platforms";
 import { skipsLoneSundayWeek } from "@/lib/report-calendar-grid";
 import { REPORT_CALENDAR_TIMEZONE } from "@/lib/report-calendar-time";
+import { calendarIdeaCalendarEvents, type CalendarIdeaSubmission } from "@/lib/report-calendar-ideas";
 import { ReportCalendarIdeas } from "@/components/reports/ReportCalendarIdeas";
 import {
   RosterCalendar,
@@ -39,8 +40,13 @@ export function ReportCalendarSection({
 }) {
   const [month, setMonth] = useState<Date | undefined>(undefined);
   const [snapping, setSnapping] = useState(false);
+  const [ideas, setIdeas] = useState<CalendarIdeaSubmission[]>([]);
   const snapRef = useRef<HTMLDivElement>(null);
   const snapMonth = month ?? initialMonth(creators);
+  const allEvents = useMemo<CalendarEvent[]>(
+    () => [...events, ...calendarIdeaCalendarEvents(ideas)],
+    [events, ideas],
+  );
 
   async function snapshot() {
     if (!snapRef.current) return;
@@ -67,13 +73,13 @@ export function ReportCalendarSection({
     const rows: string[][] = [];
     for (const c of creators)
       for (const d of datesOf(c)) rows.push([d, "", "", "Creator post", c.name, "", ...platforms.map(() => "")]);
-    for (const e of events)
+    for (const e of allEvents)
       for (const d of eventDatesOf(e))
         rows.push([
           d,
           e.time ?? "",
           e.time ? e.timezone || REPORT_CALENDAR_TIMEZONE : "",
-          "Key event",
+          e.idea_label ? "Content idea" : "Key event",
           (e.label ?? "").trim(),
           e.url ?? "",
           ...platforms.map((p) => ((e.platforms ?? []).includes(p) ? "Yes" : "No")),
@@ -93,7 +99,7 @@ export function ReportCalendarSection({
 
   return (
     <section className="mt-6">
-      <ReportCalendarIdeas slug={slug} enabled={ideaSubmissionsEnabled} refreshTick={refreshTick} />
+      <ReportCalendarIdeas slug={slug} enabled={ideaSubmissionsEnabled} refreshTick={refreshTick} onIdeasChange={setIdeas} />
       <div className="mb-3 flex flex-wrap justify-end gap-2">
         <Button size="sm" variant="purple" onClick={exportCsv}>
           <Download className="mr-1.5 size-3.5" />
@@ -106,7 +112,7 @@ export function ReportCalendarSection({
       </div>
       <RosterCalendar
         creators={creators}
-        events={events}
+        events={allEvents}
         month={month}
         onMonthChange={setMonth}
         onPick={onPick}
@@ -114,7 +120,7 @@ export function ReportCalendarSection({
       />
       <div aria-hidden style={{ position: "fixed", top: 0, left: -10000 }}>
         <div ref={snapRef}>
-          <CalendarSnapshotContent title={title} month={snapMonth} creators={creators} events={events} />
+          <CalendarSnapshotContent title={title} month={snapMonth} creators={creators} events={allEvents} />
         </div>
       </div>
     </section>

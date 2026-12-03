@@ -34,6 +34,8 @@ export type CalendarEvent = {
   url?: string | null;
   platforms?: string[] | null;
   brand_channels?: CalendarBrandChannels | null;
+  /** Short visitor-idea type labels keep submissions distinct from confirmed events. */
+  idea_label?: string;
 };
 
 export function datesOf(c: CalendarCreator): string[] {
@@ -87,7 +89,7 @@ function Chip({ c, onPick, large, clamp = 2 }: { c: CalendarCreator; onPick: (id
 /** Key event marker — a moment to cover without a creator attached. */
 function EventChip({ e, large, clamp = 2 }: { e: CalendarEvent; large?: boolean; clamp?: 2 | 3 }) {
   const label = (e.label ?? "").trim() || "Event";
-  const tags = (e.platforms ?? []).filter(Boolean);
+  const tags = [...(e.idea_label ? [e.idea_label] : []), ...(e.platforms ?? []).filter(Boolean)];
   const clampClass = clamp === 3 ? "line-clamp-3" : "line-clamp-2";
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
@@ -359,7 +361,7 @@ export function CalendarSnapshotContent({
                     key={`ev-${i}`}
                     className="line-clamp-2 break-words rounded-lg border border-pink-accent px-2 py-0.5 text-[11px] font-medium leading-tight text-pink-accent"
                   >
-                    {(e.label ?? "").trim() || "Event"}
+                    {e.idea_label ? `${e.idea_label} · ` : ""}{(e.label ?? "").trim() || "Event"}
                     {calendarTimeLabel(e) && <span className="block text-[9px]">{calendarTimeLabel(e)}</span>}
                   </div>
                 ))}

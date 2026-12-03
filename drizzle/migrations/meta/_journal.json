@@ -295,6 +295,13 @@
       "when": 1796267459257,
       "tag": "0041_expose_enabled_jungle_calendar_ideas",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796269042209,
+      "tag": "0042_add_calendar_idea_dates",
+      "breakpoints": true
     }
   ]
 }

@@ -448,6 +448,8 @@ export type Database = {
           created_at: string
           id: string
           report_id: string
+          target_date: string | null
+          target_month: string | null
         }
         ComputedFields: never
         Insert: {
@@ -457,6 +459,8 @@ export type Database = {
           created_at?: string
           id?: string
           report_id: string
+          target_date?: string | null
+          target_month?: string | null
         }
         Update: {
           author_name?: string | null
@@ -465,6 +469,8 @@ export type Database = {
           created_at?: string
           id?: string
           report_id?: string
+          target_date?: string | null
+          target_month?: string | null
         }
         Relationships: [
           {
@@ -3486,6 +3492,8 @@ export type Database = {
           category: string
           created_at: string
           id: string
+          target_date: string
+          target_month: string
         }[]
       }
       get_campaign_brief_contact_email: {

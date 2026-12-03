@@ -7,6 +7,7 @@ import {
   calendarIdeaFeatureEnabled,
   calendarIdeaReportSchema,
   calendarIdeaSubmissionSchema,
+  calendarIdeaTimingLabel,
   deleteCalendarIdeaSchema,
   type CalendarIdeaSubmission,
 } from "./report-calendar-ideas";
@@ -47,7 +48,7 @@ export const getCalendarIdeaAdmin = createServerFn({ method: "POST" })
     await assertAdminJungleReport(sb, context.userId, data.reportId);
     const [settings, ideas] = await Promise.all([
       sb.from("campaign_report_idea_settings").select("accept_submissions").eq("report_id", data.reportId).maybeSingle(),
-      sb.from("campaign_report_idea_submissions").select("id, category, body, author_name, created_at").eq("report_id", data.reportId).order("created_at", { ascending: false }).limit(MAX_CALENDAR_IDEAS_PER_REPORT),
+      sb.from("campaign_report_idea_submissions").select("id, category, body, author_name, target_month, target_date, created_at").eq("report_id", data.reportId).order("created_at", { ascending: false }).limit(MAX_CALENDAR_IDEAS_PER_REPORT),
     ]);
     if (settings.error || ideas.error) throw new Error("Could not load calendar ideas");
     return { enabled: settings.data?.accept_submissions === true, ideas: (ideas.data ?? []) as CalendarIdeaSubmission[] };
@@ -88,12 +89,20 @@ export const submitCalendarIdea = createServerFn({ method: "POST" })
 
     const { data: inserted, error } = await admin
       .from("campaign_report_idea_submissions")
-      .insert({ report_id: report.id, category: data.category, body: data.body, author_name: data.name || null })
-      .select("id, category, body, author_name, created_at")
+      .insert({
+        report_id: report.id,
+        category: data.category,
+        body: data.body,
+        author_name: data.name || null,
+        target_month: data.month || null,
+        target_date: data.date || null,
+      })
+      .select("id, category, body, author_name, target_month, target_date, created_at")
       .single();
     if (error || !inserted) throw new Error("Could not submit your idea");
     const idea = (inserted as unknown) as CalendarIdeaSubmission;
     const categoryLabel = calendarIdeaCategoryLabel(idea.category);
+    const timingLabel = calendarIdeaTimingLabel(idea);
 
     try {
       let taskUserId = report.owner_id as string | null;
@@ -106,7 +115,7 @@ export const submitCalendarIdea = createServerFn({ method: "POST" })
         const { error: taskError } = await admin.from("admin_tasks").insert({
           user_id: taskUserId,
           title: `New Jungle ${categoryLabel.toLowerCase()} idea${idea.author_name ? ` from ${idea.author_name}` : ""}`,
-          notes: idea.body,
+          notes: timingLabel ? `Timing: ${timingLabel}\n\n${idea.body}` : idea.body,
           link_url: `/campaign-reports?edit=${report.id}`,
           related_label: "Jungle calendar idea",
           sort_order: (firstTask?.sort_order ?? 0) - 1,
@@ -127,6 +136,7 @@ export const submitCalendarIdea = createServerFn({ method: "POST" })
           categoryLabel,
           authorName: idea.author_name || "Anonymous",
           body: idea.body,
+          timingLabel,
           builderUrl: `${SITE}/campaign-reports?edit=${report.id}`,
           calendarUrl: `${SITE}/report/jungle?view=calendar`,
         },

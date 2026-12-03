@@ -25,6 +25,8 @@ export type CalendarIdeaSubmission = {
   category: CalendarIdeaCategory;
   body: string;
   author_name: string | null;
+  target_month: string | null;
+  target_date: string | null;
   created_at: string;
 };
 
@@ -40,14 +42,74 @@ export function calendarIdeaCategoryLabel(category: CalendarIdeaCategory) {
   return CALENDAR_IDEA_CATEGORY_LABELS[category];
 }
 
+function validDateOnly(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+}
+
+const optionalMonth = z.string().trim().max(7).optional().default("")
+  .refine((value) => !value || /^\d{4}-(0[1-9]|1[0-2])$/.test(value), "Choose a valid month");
+const optionalDate = z.string().trim().max(10).optional().default("")
+  .refine((value) => !value || validDateOnly(value), "Choose a valid date");
+
 export const calendarIdeaSubmissionSchema = z.object({
   slug: z.string().trim().min(1).max(200),
   body: z.string().trim().min(1, "Add your idea").max(MAX_CALENDAR_IDEA_LENGTH),
   name: z.string().trim().max(80).optional().default(""),
   category: z.enum(CALENDAR_IDEA_CATEGORIES),
+  month: optionalMonth,
+  date: optionalDate,
   // Honeypot: real visitors never see or complete this field.
   website: z.string().max(0).optional().default(""),
+}).superRefine((value, context) => {
+  if (value.month && value.date) {
+    context.addIssue({ code: "custom", path: ["date"], message: "Choose a month or a specific date, not both" });
+  }
 });
+
+export function calendarIdeaTimingLabel(idea: Pick<CalendarIdeaSubmission, "target_month" | "target_date">) {
+  if (idea.target_date) {
+    return new Date(`${idea.target_date}T00:00:00Z`).toLocaleDateString("en-AU", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  }
+  if (idea.target_month) {
+    return new Date(`${idea.target_month}-01T00:00:00Z`).toLocaleDateString("en-AU", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  }
+  return null;
+}
+
+export const CALENDAR_IDEA_CALENDAR_TAGS: Record<CalendarIdeaCategory, string> = {
+  event: "Event",
+  website_promo: "Website",
+  in_store_promo: "In-store",
+  artist_collab: "Artist",
+  creator_collab: "Creator",
+  general_promo: "Promo",
+};
+
+export function calendarIdeaCalendarTag(category?: CalendarIdeaCategory | null) {
+  return category ? CALENDAR_IDEA_CALENDAR_TAGS[category] : "Idea";
+}
+
+/** Only exact-date submissions become calendar entries; month-only ideas remain in the ideas list. */
+export function calendarIdeaCalendarEvents(ideas: Array<Pick<CalendarIdeaSubmission, "body" | "category" | "target_date">>) {
+  return ideas.flatMap((idea) => idea.target_date
+    ? [{ date: idea.target_date, label: idea.body, idea_label: calendarIdeaCalendarTag(idea.category) }]
+    : []);
+}
 
 export const calendarIdeaReportSchema = z.object({ reportId: z.string().uuid() });
 export const deleteCalendarIdeaSchema = calendarIdeaReportSchema.extend({ ideaId: z.string().uuid() });

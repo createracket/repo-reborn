@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add optional month or exact-date choices to Jungle content ideas; exact-date ideas appear on the live calendar and exports with short idea-type tags. Verified validation, month picker, real submission, persistence, short labels, and test-data cleanup.
+
 - [x] Add Jungle-only opt-in calendar idea submissions with visitor category/name/text fields, immediate live display, admin-panel notifications, and admin email alerts; verified submission, persistence, email delivery, planner task, mobile layout, and admin removal.
 
 - [x] Add per-social-video admin playback switches, preserve choices during reorder, and verify both saved modes on the signed-out live brief; restored existing on-page playback.

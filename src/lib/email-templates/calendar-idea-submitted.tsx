@@ -7,11 +7,12 @@ interface Props {
   categoryLabel?: string
   authorName?: string
   body?: string
+  timingLabel?: string
   builderUrl?: string
   calendarUrl?: string
 }
 
-const Email = ({ campaignTitle, categoryLabel, authorName, body, builderUrl, calendarUrl }: Props) => (
+const Email = ({ campaignTitle, categoryLabel, authorName, body, timingLabel, builderUrl, calendarUrl }: Props) => (
   <Html lang="en">
     <Head />
     <Preview>New calendar idea for {campaignTitle || 'Jungle'}</Preview>
@@ -21,6 +22,7 @@ const Email = ({ campaignTitle, categoryLabel, authorName, body, builderUrl, cal
         <Text>A new public idea was submitted for {campaignTitle || 'Jungle'}.</Text>
         <Text><strong>Type:</strong> {categoryLabel || 'General promo'}</Text>
         <Text><strong>From:</strong> {authorName || 'Anonymous'}</Text>
+        {timingLabel && <Text><strong>Timing:</strong> {timingLabel}</Text>}
         <Text><strong>Idea:</strong></Text>
         <Text style={{ whiteSpace: 'pre-wrap' }}>{body || ''}</Text>
         <Text>It is already visible on the live calendar. A matching task has been added to the admin planner.</Text>
@@ -41,6 +43,7 @@ export const template = {
     categoryLabel: 'Creator collab',
     authorName: 'Alex',
     body: 'A short creator video introducing the new collection.',
+    timingLabel: 'January 2027',
     builderUrl: 'https://createracket.com/campaign-reports',
     calendarUrl: 'https://createracket.com/report/jungle?view=calendar',
   },

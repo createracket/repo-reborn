@@ -12,17 +12,33 @@ import {
   CALENDAR_IDEA_CATEGORY_LABELS,
   MAX_CALENDAR_IDEA_LENGTH,
   calendarIdeaCategoryLabel,
+  calendarIdeaTimingLabel,
   type CalendarIdeaCategory,
   type CalendarIdeaSubmission,
 } from "@/lib/report-calendar-ideas";
 import { submitCalendarIdea } from "@/lib/report-calendar-ideas.functions";
 
-export function ReportCalendarIdeas({ slug, enabled, refreshTick }: { slug: string; enabled: boolean; refreshTick: number }) {
+type IdeaTiming = "none" | "month" | "date";
+
+export function ReportCalendarIdeas({
+  slug,
+  enabled,
+  refreshTick,
+  onIdeasChange,
+}: {
+  slug: string;
+  enabled: boolean;
+  refreshTick: number;
+  onIdeasChange: (ideas: CalendarIdeaSubmission[]) => void;
+}) {
   const [ideas, setIdeas] = useState<CalendarIdeaSubmission[]>([]);
   const [formOpen, setFormOpen] = useState(false);
   const [body, setBody] = useState("");
   const [name, setName] = useState("");
   const [category, setCategory] = useState<CalendarIdeaCategory>("general_promo");
+  const [timing, setTiming] = useState<IdeaTiming>("none");
+  const [month, setMonth] = useState("");
+  const [date, setDate] = useState("");
   const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = useServerFn(submitCalendarIdea);
@@ -39,6 +55,10 @@ export function ReportCalendarIdeas({ slug, enabled, refreshTick }: { slug: stri
     return () => { cancelled = true; };
   }, [slug, enabled, refreshTick]);
 
+  useEffect(() => {
+    onIdeasChange(ideas);
+  }, [ideas, onIdeasChange]);
+
   if (!enabled) return null;
 
   async function sendIdea(event: React.FormEvent) {
@@ -46,13 +66,26 @@ export function ReportCalendarIdeas({ slug, enabled, refreshTick }: { slug: stri
     if (!body.trim()) return;
     setBusy(true);
     try {
-      const result = await submit({ data: { slug, body, name, category, website } });
+      const result = await submit({
+        data: {
+          slug,
+          body,
+          name,
+          category,
+          website,
+          month: timing === "month" ? month : "",
+          date: timing === "date" ? date : "",
+        },
+      });
       setIdeas((current) => [result.idea, ...current.filter((idea) => idea.id !== result.idea.id)]);
       setBody("");
       setName("");
       setWebsite("");
+      setTiming("none");
+      setMonth("");
+      setDate("");
       setFormOpen(false);
-      toast.success("Idea added to the calendar");
+      toast.success(result.idea.target_date ? "Idea added to the calendar" : "Idea added");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not submit your idea");
     } finally {
@@ -99,6 +132,41 @@ export function ReportCalendarIdeas({ slug, enabled, refreshTick }: { slug: stri
             <Input id="calendar-idea-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name (optional)" maxLength={80} className="mt-1.5" />
           </div>
           <fieldset>
+            <legend className="text-sm font-medium">When is it for? <span className="font-normal text-muted-foreground">(optional)</span></legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {([
+                ["none", "No date"],
+                ["month", "Month"],
+                ["date", "Specific date"],
+              ] as const).map(([value, label]) => (
+                <Button
+                  key={value}
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-pressed={timing === value}
+                  onClick={() => setTiming(value)}
+                  className={timing === value ? "bg-pink-accent text-pink-ink hover:bg-pink-accent hover:text-pink-ink" : "border border-border/60 text-muted-foreground"}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+            {timing === "month" && (
+              <div className="mt-3">
+                <label htmlFor="calendar-idea-month" className="text-xs text-muted-foreground">Choose a month</label>
+                <Input id="calendar-idea-month" type="month" value={month} onChange={(event) => setMonth(event.target.value)} required className="mt-1.5 w-full sm:w-56" />
+              </div>
+            )}
+            {timing === "date" && (
+              <div className="mt-3">
+                <label htmlFor="calendar-idea-date" className="text-xs text-muted-foreground">Choose a date</label>
+                <Input id="calendar-idea-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} required className="mt-1.5 w-full sm:w-56" />
+                <p className="mt-1.5 text-xs text-muted-foreground">This idea will also appear on the content calendar.</p>
+              </div>
+            )}
+          </fieldset>
+          <fieldset>
             <legend className="text-sm font-medium">Idea type</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {CALENDAR_IDEA_CATEGORIES.map((value) => (
@@ -127,17 +195,21 @@ export function ReportCalendarIdeas({ slug, enabled, refreshTick }: { slug: stri
         <div className="mt-5 border-t border-border/60 pt-5">
           <h3 className="text-sm font-semibold">Latest ideas <span className="font-normal text-muted-foreground">({ideas.length})</span></h3>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
-            {ideas.map((idea) => (
-              <article key={idea.id} className="min-w-0 rounded-xl border border-border/60 bg-background p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge className="bg-pink-accent text-pink-ink hover:bg-pink-accent">{calendarIdeaCategoryLabel(idea.category)}</Badge>
-                  <span className="text-xs text-muted-foreground">
-                    {idea.author_name || "Anonymous"} · {new Date(idea.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}
-                  </span>
-                </div>
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm">{idea.body}</p>
-              </article>
-            ))}
+            {ideas.map((idea) => {
+              const timingLabel = calendarIdeaTimingLabel(idea);
+              return (
+                <article key={idea.id} className="min-w-0 rounded-xl border border-border/60 bg-background p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge className="bg-pink-accent text-pink-ink hover:bg-pink-accent">{calendarIdeaCategoryLabel(idea.category)}</Badge>
+                    {timingLabel && <Badge variant="outline">{timingLabel}</Badge>}
+                    <span className="text-xs text-muted-foreground">
+                      {idea.author_name || "Anonymous"} · {new Date(idea.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}
+                    </span>
+                  </div>
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm">{idea.body}</p>
+                </article>
+              );
+            })}
           </div>
         </div>
       )}
