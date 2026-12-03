@@ -200,7 +200,7 @@ export function ReportCalendarSettings({
                 {ev._open ? (
                   <>
                     <Input placeholder="Link (optional)" value={ev.url} onChange={(e) => patch(i, { url: e.target.value })} />
-                    <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                       {reportCalendarPlatforms(reportSlug).map((p) => (
                         <label key={p} className="flex items-center gap-1.5 text-xs font-medium">
                           <Switch
@@ -213,22 +213,24 @@ export function ReportCalendarSettings({
                           {p}
                         </label>
                       ))}
+                      {calendarBrandChannels(reportSlug).length > 0 && (
+                        <>
+                          <span className="text-xs font-medium text-muted-foreground">Brand channel</span>
+                          {calendarBrandChannels(reportSlug).map((channel) => {
+                            const value = ev.brand_channels[channel];
+                            const thumb = value?.thumbnail_url || channelThumbnails(draft)[channel]?.thumbnail_url || null;
+                            const inputId = `channel-thumb-${reportId}-${i}-${channel.replaceAll(" ", "-")}`;
+                            return <div key={channel} className="flex min-w-0 flex-wrap items-center gap-1.5">
+                              <label className="flex items-center gap-1.5 text-xs font-medium"><Switch aria-label={`${channel} brand channel`} checked={value?.enabled ?? false} onCheckedChange={(enabled) => patch(i, { brand_channels: { ...ev.brand_channels, [channel]: { ...value, enabled, thumbnail_url: thumb } } })} />{channel}</label>
+                              <input id={inputId} type="file" accept="image/*" className="hidden" aria-label={`Upload ${channel} thumbnail`} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadChannelThumbnail(i, channel, file); event.target.value = ""; }} />
+                              <Button type="button" variant="outline" size="icon" className={thumb ? "group relative size-8 overflow-hidden p-0" : "size-7"} title={thumb ? `Change ${channel} thumbnail` : `Upload ${channel} thumbnail`} aria-label={`Choose ${channel} thumbnail`} onClick={() => document.getElementById(inputId)?.click()}>
+                                {thumb ? <><img src={thumb} alt={`${channel} thumbnail`} className="size-full object-cover" /><span className="absolute inset-0 flex items-center justify-center bg-background/80 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"><ImagePlus className="size-3.5" /></span></> : <ImagePlus className="size-3.5" />}
+                              </Button>
+                            </div>;
+                          })}
+                        </>
+                      )}
                     </div>
-                    {calendarBrandChannels(reportSlug).length > 0 && <div className="space-y-2 border-t border-border pt-3">
-                      <div className="text-xs font-medium">Brand channel</div>
-                      <div className="flex flex-wrap gap-4">{calendarBrandChannels(reportSlug).map((channel) => {
-                        const value = ev.brand_channels[channel];
-                        const thumb = value?.thumbnail_url || channelThumbnails(draft)[channel]?.thumbnail_url || null;
-                        const inputId = `channel-thumb-${reportId}-${i}-${channel.replaceAll(" ", "-")}`;
-                        return <div key={channel} className="flex min-w-0 flex-wrap items-center gap-2">
-                          <label className="flex items-center gap-1.5 text-xs font-medium"><Switch aria-label={`${channel} brand channel`} checked={value?.enabled ?? false} onCheckedChange={(enabled) => patch(i, { brand_channels: { ...ev.brand_channels, [channel]: { ...value, enabled, thumbnail_url: thumb } } })} />{channel}</label>
-                          <input id={inputId} type="file" accept="image/*" className="hidden" aria-label={`Upload ${channel} thumbnail`} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadChannelThumbnail(i, channel, file); event.target.value = ""; }} />
-                          <Button type="button" variant="outline" size="icon" className={thumb ? "group relative size-8 overflow-hidden p-0" : "size-7"} title={thumb ? `Change ${channel} thumbnail` : `Upload ${channel} thumbnail`} aria-label={`Choose ${channel} thumbnail`} onClick={() => document.getElementById(inputId)?.click()}>
-                            {thumb ? <><img src={thumb} alt={`${channel} thumbnail`} className="size-full object-cover" /><span className="absolute inset-0 flex items-center justify-center bg-background/80 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"><ImagePlus className="size-3.5" /></span></> : <ImagePlus className="size-3.5" />}
-                          </Button>
-                        </div>;
-                      })}</div>
-                    </div>}
                   </>
                 ) : (
                   (ev.url.trim() || ev.platforms.length > 0 || selectedCalendarChannels(ev.brand_channels).length > 0) && (
