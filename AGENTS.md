@@ -21,7 +21,6 @@
 - `brief_form_config` client reads select only `id, config`; guests read only the default public form and signed-in users additionally read dashboard settings, protecting editor metadata and future private configuration rows.
 
 - Campaigns (`campaigns` table) group briefs, brief pages, rosters and reports via nullable `campaign_id` columns layered over the legacy brief→roster/report links; collab brief editing and creation live within the campaign card, so grouping never changes live sharing or access and campaign creation remains the starting point.
-- Export/copy actions use the shared `purple` Button variant for legibility in both themes.
 - Brand purple *text* uses the `text-purple-soft` token (`--purple-soft`), which lifts to a lighter purple on the dark canvas and stays brand purple in light mode, so purple copy never drops below readable contrast.
 - Read-only live pages (dashboard, public roster, public report) re-run their load effects via useRefreshTick (interval while visible + on tab return), never on edit screens, so viewers see fresh data without reloads or losing unsaved input.
 - Builder pages show an "updated elsewhere — Refresh" bar (EditConflictBanner polls updated_at, ignores this tab's own saves) and the root shows a "New version available" pill comparing bundled script names; neither reloads automatically, so unsaved input is never lost.
@@ -40,4 +39,4 @@
 - Calendar ideas (Jungle, Chats, Stand Atlantic slugs allowlisted in code and the enabled RPC) are admin-enabled, validated public submissions shown immediately through a narrow RPC; each creates an admin planner task and fixed-recipient email, while admin-only table policies support review and removal.
 - Idea ticks use an admin-checked atomic RPC and stable idea_id in calendar JSON; accepted ideas leave the public inbox, while builder merges retain unsaved rows to prevent duplicates and lost edits.
 
-- Shared report/roster links accept ?theme=light|dark, which overrides the saved theme for that visit without overwriting it, so links can open in a chosen mode.
+- Report/roster `?theme=light|dark` overrides the saved theme per visit without saving it.
