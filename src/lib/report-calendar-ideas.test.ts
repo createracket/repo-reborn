@@ -9,8 +9,19 @@ import {
   calendarIdeaSubmissionSchema,
   calendarIdeaTimingLabel,
   mergeAcceptedIdeaEvent,
+  splitCalendarIdeasByAccepted,
   acceptCalendarIdeaSchema,
 } from "./report-calendar-ideas";
+
+test("ideas kept in Key events leave the submitted ideas list", () => {
+  const { pending, kept } = splitCalendarIdeasByAccepted([
+    { id: "a", accepted: true },
+    { id: "b", accepted: false },
+    { id: "c" },
+  ]);
+  assert.deepEqual(kept.map((idea) => idea.id), ["a"]);
+  assert.deepEqual(pending.map((idea) => idea.id), ["b", "c"]);
+});
 
 test("calendar idea submissions stay limited to selected reports", () => {
   assert.equal(calendarIdeaFeatureEnabled("jungle"), true);

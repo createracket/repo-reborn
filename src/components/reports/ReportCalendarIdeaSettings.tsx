@@ -1,13 +1,18 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Lightbulb, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Lightbulb, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { calendarIdeaCategoryLabel, calendarIdeaTimingLabel, type CalendarIdeaSubmission } from "@/lib/report-calendar-ideas";
+import {
+  calendarIdeaCategoryLabel,
+  calendarIdeaTimingLabel,
+  splitCalendarIdeasByAccepted,
+  type CalendarIdeaSubmission,
+} from "@/lib/report-calendar-ideas";
 import { deleteCalendarIdea, getCalendarIdeaAdmin, setCalendarIdeaSubmissions, setCalendarIdeaAccepted } from "@/lib/report-calendar-ideas.functions";
 
 export function ReportCalendarIdeaSettings({ reportId, onAcceptedChange }: { reportId: string; onAcceptedChange: (ideaId: string, event: { idea_id?: string; date: string; label: string; idea_label?: string } | null) => void | Promise<void> }) {
@@ -16,6 +21,7 @@ export function ReportCalendarIdeaSettings({ reportId, onAcceptedChange }: { rep
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [keptOpen, setKeptOpen] = useState(false);
   const loadAdmin = useServerFn(getCalendarIdeaAdmin);
   const saveSetting = useServerFn(setCalendarIdeaSubmissions);
   const removeIdea = useServerFn(deleteCalendarIdea);
@@ -82,6 +88,41 @@ export function ReportCalendarIdeaSettings({ reportId, onAcceptedChange }: { rep
     }
   }
 
+  const { pending, kept } = splitCalendarIdeasByAccepted(ideas);
+
+  function ideaCard(idea: CalendarIdeaSubmission, inKeyEvents: boolean) {
+    const timingLabel = calendarIdeaTimingLabel(idea);
+    return (
+      <article key={idea.id} className="rounded-md border border-border/60 bg-background p-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge className="bg-pink-accent text-pink-ink hover:bg-pink-accent">{calendarIdeaCategoryLabel(idea.category)}</Badge>
+              {timingLabel && <Badge variant="outline">{timingLabel}</Badge>}
+              <span className="text-xs text-muted-foreground">{idea.author_name || "Anonymous"} · {new Date(idea.created_at).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}</span>
+            </div>
+            <p className="mt-2 whitespace-pre-wrap break-words text-sm">{idea.body}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              {!inKeyEvents && !idea.target_date && <Input type="date" aria-label={`Calendar date for ${idea.body}`} className="w-40" value={dates[idea.id] ?? ""} onChange={(event) => setDates((current) => ({ ...current, [idea.id]: event.target.value }))} />}
+              <label className="flex items-center gap-2 text-xs font-medium">
+                <Checkbox
+                  aria-label={`${inKeyEvents ? "Return to content ideas" : "Keep in calendar"}: ${idea.body}`}
+                  checked={inKeyEvents}
+                  disabled={acceptingId !== null || removingId !== null}
+                  onCheckedChange={(checked) => void accept(idea, checked === true)}
+                />
+                {inKeyEvents ? "Return to content ideas" : "Keep in calendar"}
+              </label>
+            </div>
+          </div>
+          <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" aria-label="Remove submitted idea" disabled={removingId === idea.id || acceptingId !== null || inKeyEvents} title={inKeyEvents ? "Return this idea to content ideas before removing it" : "Remove idea"} onClick={() => void remove(idea)}>
+            <Trash2 className="size-4" />
+          </Button>
+        </div>
+      </article>
+    );
+  }
+
   return (
     <div className="rounded-lg border border-border/60 p-3">
       <div className="flex items-center justify-between gap-3">
@@ -98,42 +139,38 @@ export function ReportCalendarIdeaSettings({ reportId, onAcceptedChange }: { rep
         <div className="mt-4 border-t border-border/60 pt-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-medium">Submitted ideas</h3>
-            <Badge variant="secondary">{ideas.length}</Badge>
+            <Badge variant="secondary">{pending.length}</Badge>
           </div>
-          {ideas.length === 0 ? (
-            <p className="mt-2 text-xs text-muted-foreground">No ideas submitted yet.</p>
+          {pending.length === 0 ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              {kept.length === 0 ? "No ideas submitted yet." : "Nothing waiting — every submitted idea is in Key events."}
+            </p>
           ) : (
             <div className="mt-3 max-h-96 space-y-2 overflow-y-auto pr-1">
-              {ideas.map((idea) => {
-                const timingLabel = calendarIdeaTimingLabel(idea);
-                return (
-                  <article key={idea.id} className="rounded-md border border-border/60 bg-background p-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge className="bg-pink-accent text-pink-ink hover:bg-pink-accent">{calendarIdeaCategoryLabel(idea.category)}</Badge>
-                          {timingLabel && <Badge variant="outline">{timingLabel}</Badge>}
-                          <span className="text-xs text-muted-foreground">{idea.author_name || "Anonymous"} · {new Date(idea.created_at).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}</span>
-                        </div>
-                        <p className="mt-2 whitespace-pre-wrap break-words text-sm">{idea.body}</p>
-                        <div className="mt-3 flex flex-wrap items-center gap-3">
-                          {!idea.target_date && !idea.accepted && <Input type="date" aria-label={`Calendar date for ${idea.body}`} className="w-40" value={dates[idea.id] ?? ""} onChange={(event) => setDates((current) => ({ ...current, [idea.id]: event.target.value }))} />}
-                          <label className="flex items-center gap-2 text-xs font-medium">
-                            <Checkbox aria-label={`Keep in calendar: ${idea.body}`} checked={idea.accepted === true} disabled={acceptingId !== null || removingId !== null} onCheckedChange={(checked) => void accept(idea, checked === true)} />
-                            {idea.accepted ? "In Key events" : "Keep in calendar"}
-                          </label>
-                        </div>
-                      </div>
-                      <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" aria-label="Remove submitted idea" disabled={removingId === idea.id || acceptingId !== null || idea.accepted === true} title={idea.accepted ? "Untick before removing this idea" : "Remove idea"} onClick={() => void remove(idea)}>
-                        <Trash2 className="size-4" />
-                      </Button>
-                    </div>
-                  </article>
-                );
-              })}
+              {pending.map((idea) => ideaCard(idea, false))}
             </div>
           )}
-          <p className="mt-3 text-xs text-muted-foreground">Turning the switch off hides the form and submitted ideas from the live calendar. New submissions also appear in Project planner → My tasks.</p>
+
+          {kept.length > 0 && (
+            <div className="mt-3 rounded-md border border-border/60">
+              <button
+                type="button"
+                onClick={() => setKeptOpen((open) => !open)}
+                aria-expanded={keptOpen}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium"
+              >
+                {keptOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+                In Key events
+                <Badge variant="secondary">{kept.length}</Badge>
+              </button>
+              {keptOpen && (
+                <div className="max-h-96 space-y-2 overflow-y-auto border-t border-border/60 p-3">
+                  {kept.map((idea) => ideaCard(idea, true))}
+                </div>
+              )}
+            </div>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground">Ticking an idea moves it into Key events and out of this list. Turning the switch off hides the form and submitted ideas from the live calendar. New submissions also appear in Project planner → My tasks.</p>
         </div>
       )}
     </div>

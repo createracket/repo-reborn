@@ -31,6 +31,14 @@ export type CalendarIdeaSubmission = {
   accepted?: boolean;
 };
 
+/** Ideas kept in Key events leave the submitted-ideas list; un-ticked and missing flags stay pending. */
+export function splitCalendarIdeasByAccepted<T extends { accepted?: boolean }>(ideas: T[]) {
+  return {
+    pending: ideas.filter((idea) => idea.accepted !== true),
+    kept: ideas.filter((idea) => idea.accepted === true),
+  };
+}
+
 /** Merge only the linked event; other unsaved calendar rows must remain untouched. */
 export function mergeAcceptedIdeaEvent<T extends { idea_id?: string }>(rows: T[], ideaId: string, event: T | null): T[] {
   const remaining = rows.filter((row) => row.idea_id !== ideaId);
