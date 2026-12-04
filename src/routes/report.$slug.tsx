@@ -25,7 +25,7 @@ import { ReportCalendarSection } from "@/components/reports/ReportCalendarSectio
 import { showsReportMetrics } from "@/lib/report-metrics-visibility";
 import { compareReportPosts, reportPostTime } from "@/lib/report-post-order";
 import { hasNewFollowers, newFollowersEnabled, orderByNewFollowers } from "@/lib/report-new-followers";
-import { hidesCreatorName } from "@/lib/report-creator-name";
+import { hidesCreatorLabel } from "@/lib/report-creator-label";
 import { listeningEnabled } from "@/lib/campaign-listening";
 import { ReportListeningSection } from "@/components/reports/ReportListeningSection";
 import { ReportReviewSection } from "@/components/reports/ReportReviewSection";
@@ -851,7 +851,7 @@ function PublicReportPage() {
                 ? visibleCreators.flatMap((c) => c.posts.map((p) => ({ post: p, creator: c })))
                 : visibleFlatSorted
               ).map(({ post, creator }) => (
-                <SimplePostCard key={post.id} post={post} creator={creator} showNewFollowers={newFollowersEnabled(report.slug)} hideCreatorName={hidesCreatorName(report.slug)} brandThumbnails={report.slug === "jungle" ? channelThumbnails(report.calendar_events) : undefined} />
+                <SimplePostCard key={post.id} post={post} creator={creator} showNewFollowers={newFollowersEnabled(report.slug)} hideCreatorLabel={hidesCreatorLabel(report.slug)} brandThumbnails={report.slug === "jungle" ? channelThumbnails(report.calendar_events) : undefined} />
               ))}
             </div>
           ) : sortMode !== "creator" ? (
@@ -932,7 +932,7 @@ function TotalStat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SimplePostCard({ post, creator, showNewFollowers = false, hideCreatorName = false, brandThumbnails }: { post: PublicPost; creator: PublicCreator; showNewFollowers?: boolean; hideCreatorName?: boolean; brandThumbnails?: CalendarBrandChannels }) {
+function SimplePostCard({ post, creator, showNewFollowers = false, hideCreatorLabel = false, brandThumbnails }: { post: PublicPost; creator: PublicCreator; showNewFollowers?: boolean; hideCreatorLabel?: boolean; brandThumbnails?: CalendarBrandChannels }) {
   const Icon = PLATFORM_ICON[post.platform] ?? Instagram;
   const media = (
     <div className="relative overflow-hidden rounded-xl bg-muted" style={{ aspectRatio: "9 / 16" }}>
@@ -975,9 +975,9 @@ function SimplePostCard({ post, creator, showNewFollowers = false, hideCreatorNa
           media
         )}
         <div className="min-w-0">
-          {!hideCreatorName && <p className="truncate font-display text-sm leading-tight">{creator.name}</p>}
+          {!hideCreatorLabel && <p className="truncate font-display text-sm leading-tight">{creator.name}</p>}
           {brandThumbnails && <div className="mt-1"><PostBrandIcons channels={post.brand_channels} thumbnails={brandThumbnails} /></div>}
-          {creator.handle && (
+          {!hideCreatorLabel && creator.handle && (
             <p className="truncate text-[11px] text-muted-foreground">{creator.handle}</p>
           )}
         </div>
