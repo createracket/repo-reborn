@@ -63,6 +63,10 @@
   /* Platform pills on calendar key events: soft grey in light mode, brand pink in dark. */
   --color-event-tag: var(--event-tag);
   --color-event-tag-ink: var(--event-tag-ink);
+  /* Calendar surfaces: the grid sits on its own soft grey panel, lighter than the canvas. */
+  --color-calendar-surface: var(--calendar-surface);
+  --color-calendar-cell: var(--calendar-cell);
+  --color-calendar-cell-out: var(--calendar-cell-out);
   /* Dark ink that stays readable on top of brand pink in both themes. */
   --color-pink-ink: oklch(0.23 0.006 270);
   --color-purple: var(--purple);
@@ -117,6 +121,10 @@
   --purple: oklch(0.45 0.21 290);
   --purple-soft: oklch(0.45 0.21 290);
   --brand-light: oklch(0.93 0.003 260);
+  /* Calendar grid (light mode): soft grey panel, white day tiles — unchanged look. */
+  --calendar-surface: color-mix(in oklab, var(--muted) 60%, var(--background));
+  --calendar-cell: var(--card);
+  --calendar-cell-out: color-mix(in oklab, var(--muted) 40%, var(--background));
 
 
   --destructive: oklch(0.58 0.23 27);
@@ -180,6 +188,11 @@
   --purple-soft: oklch(0.78 0.13 290);
   /* Light pink panel background #FAFAFA */
   --brand-light: oklch(0.98 0 0);
+  /* Calendar grid (dark mode): lighter grey panel and tiles so the month reads
+     calmer against the charcoal canvas instead of a dark hole. */
+  --calendar-surface: oklch(0.35 0 0);
+  --calendar-cell: oklch(0.3 0 0);
+  --calendar-cell-out: oklch(0.265 0 0);
 
   --destructive: oklch(0.62 0.23 27);
   --destructive-foreground: oklch(0.98 0 0);

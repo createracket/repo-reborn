@@ -205,7 +205,7 @@ export function RosterCalendar({
   );
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-card p-3 report-light:border-border/40 report-light:bg-muted/60 sm:p-5">
+    <div className="rounded-2xl border border-border/60 bg-calendar-surface p-3 report-light:border-border/40 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4 sm:justify-center sm:gap-4">
         <Button variant="ghost" size="icon" aria-label="Previous month" onClick={() => setMonth(addMonths(month, -1))}>
           <ChevronLeft className="size-4" />
@@ -235,7 +235,7 @@ export function RosterCalendar({
             return (
               <div
                 key={key}
-                className={`min-h-24 rounded-lg border p-1.5 ${inMonth ? "border-border/60 bg-background report-light:border-border/30 report-light:bg-card" : "border-transparent bg-muted/20 opacity-50 report-light:bg-muted/40"} ${isToday(d) ? "ring-2 ring-lime" : ""}`}
+                className={`min-h-24 rounded-lg border p-1.5 ${inMonth ? "border-border/60 bg-calendar-cell report-light:border-border/30" : "border-transparent bg-calendar-cell-out opacity-50"} ${isToday(d) ? "ring-2 ring-lime" : ""}`}
               >
                 <div className={`mb-1 text-xs ${isToday(d) ? "font-semibold text-lime-soft" : "text-muted-foreground"}`}>{format(d, "d")}</div>
                 <div className="space-y-1">
@@ -269,7 +269,7 @@ export function RosterCalendar({
           monthDays.map((d) => {
             const key = format(d, "yyyy-MM-dd");
             return (
-              <div key={key} className="flex gap-3 rounded-xl border border-border/60 bg-background p-2.5 report-light:border-border/30 report-light:bg-card">
+              <div key={key} className="flex gap-3 rounded-xl border border-border/60 bg-calendar-cell p-2.5 report-light:border-border/30">
                 <div className={`flex w-11 shrink-0 flex-col items-center justify-center rounded-lg py-1 ${isToday(d) ? "bg-lime text-primary-foreground" : "bg-muted/50"}`}>
                   <span className={`text-[10px] uppercase tracking-wider ${isToday(d) ? "text-primary-foreground/75" : "text-muted-foreground"}`}>{format(d, "EEE")}</span>
                   <span className="font-display text-lg leading-none">{format(d, "d")}</span>
