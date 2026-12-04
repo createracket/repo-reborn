@@ -199,13 +199,13 @@ export function ReportCalendarIdeas({
 export function ReportCalendarIdeaList({ ideas }: { ideas: CalendarIdeaSubmission[] }) {
   if (ideas.length === 0) return null;
   return (
-    <section aria-label="Latest content ideas" className="mt-6 rounded-2xl border border-border/60 bg-card p-4 sm:p-5">
+    <section aria-label="Latest content ideas" className="mt-6 rounded-2xl border border-border/60 bg-card dark:bg-calendar-surface p-4 sm:p-5">
       <h3 className="text-sm font-semibold">Latest ideas <span className="font-normal text-muted-foreground">({ideas.length})</span></h3>
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         {ideas.map((idea) => {
           const timingLabel = calendarIdeaTimingLabel(idea);
           return (
-            <article key={idea.id} className="min-w-0 rounded-xl border border-border/60 bg-background p-3">
+            <article key={idea.id} className="min-w-0 rounded-xl border border-border/60 bg-background dark:bg-calendar-cell p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge className="bg-pink-accent text-pink-ink hover:bg-pink-accent">{calendarIdeaCategoryLabel(idea.category)}</Badge>
                 {timingLabel && <Badge variant="outline">{timingLabel}</Badge>}
