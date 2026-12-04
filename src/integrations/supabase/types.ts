@@ -442,6 +442,7 @@ export type Database = {
       }
       campaign_report_idea_submissions: {
         Row: {
+          accepted: boolean
           author_name: string | null
           body: string
           category: string
@@ -453,6 +454,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accepted?: boolean
           author_name?: string | null
           body: string
           category: string
@@ -463,6 +465,7 @@ export type Database = {
           target_month?: string | null
         }
         Update: {
+          accepted?: boolean
           author_name?: string | null
           body?: string
           category?: string
@@ -3560,6 +3563,15 @@ export type Database = {
         Returns: boolean
       }
       request_spotlight_view: { Args: { _page_id: string }; Returns: string }
+      set_calendar_idea_accepted: {
+        Args: {
+          _accepted: boolean
+          _date?: string
+          _idea_id: string
+          _report_id: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       account_type: "artist" | "brand" | "fan" | "creative" | "crew"

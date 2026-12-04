@@ -309,6 +309,13 @@
       "when": 1796347925157,
       "tag": "0043_enable_calendar_ideas_chats_stand_atlantic",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796351685935,
+      "tag": "0044_accept_calendar_ideas_as_key_events",
+      "breakpoints": true
     }
   ]
 }

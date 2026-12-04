@@ -9,6 +9,7 @@ import {
   calendarIdeaSubmissionSchema,
   calendarIdeaTimingLabel,
   deleteCalendarIdeaSchema,
+  acceptCalendarIdeaSchema,
   type CalendarIdeaSubmission,
 } from "./report-calendar-ideas";
 
@@ -48,7 +49,7 @@ export const getCalendarIdeaAdmin = createServerFn({ method: "POST" })
     await assertAdminJungleReport(sb, context.userId, data.reportId);
     const [settings, ideas] = await Promise.all([
       sb.from("campaign_report_idea_settings").select("accept_submissions").eq("report_id", data.reportId).maybeSingle(),
-      sb.from("campaign_report_idea_submissions").select("id, category, body, author_name, target_month, target_date, created_at").eq("report_id", data.reportId).order("created_at", { ascending: false }).limit(MAX_CALENDAR_IDEAS_PER_REPORT),
+      sb.from("campaign_report_idea_submissions").select("id, category, body, author_name, target_month, target_date, created_at, accepted").eq("report_id", data.reportId).order("created_at", { ascending: false }).limit(MAX_CALENDAR_IDEAS_PER_REPORT),
     ]);
     if (settings.error || ideas.error) throw new Error("Could not load calendar ideas");
     return { enabled: settings.data?.accept_submissions === true, ideas: (ideas.data ?? []) as CalendarIdeaSubmission[] };
@@ -74,6 +75,19 @@ export const deleteCalendarIdea = createServerFn({ method: "POST" })
     const { data: removed, error } = await sb.from("campaign_report_idea_submissions").delete().eq("id", data.ideaId).eq("report_id", data.reportId).select("id").maybeSingle();
     if (error || !removed) throw new Error("Could not remove idea");
     return { ok: true };
+  });
+
+export const setCalendarIdeaAccepted = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => acceptCalendarIdeaSchema.parse(input))
+  .handler(async ({ context, data }) => {
+    const sb = context.supabase as any;
+    await assertAdminJungleReport(sb, context.userId, data.reportId);
+    const { data: events, error } = await sb.rpc("set_calendar_idea_accepted", {
+      _report_id: data.reportId, _idea_id: data.ideaId, _accepted: data.accepted, _date: data.date || null,
+    });
+    if (error) throw new Error(error.message || "Could not update idea");
+    return { events: events as Array<{ idea_id?: string; date: string; label: string; idea_label?: string }> };
   });
 
 export const submitCalendarIdea = createServerFn({ method: "POST" })

@@ -28,7 +28,14 @@ export type CalendarIdeaSubmission = {
   target_month: string | null;
   target_date: string | null;
   created_at: string;
+  accepted?: boolean;
 };
+
+/** Merge only the linked event; other unsaved calendar rows must remain untouched. */
+export function mergeAcceptedIdeaEvent<T extends { idea_id?: string }>(rows: T[], ideaId: string, event: T | null): T[] {
+  const remaining = rows.filter((row) => row.idea_id !== ideaId);
+  return event ? [event, ...remaining] : remaining;
+}
 
 export const MAX_CALENDAR_IDEA_LENGTH = 2000;
 export const MAX_CALENDAR_IDEAS_PER_REPORT = 200;
@@ -113,3 +120,4 @@ export function calendarIdeaCalendarEvents(ideas: Array<Pick<CalendarIdeaSubmiss
 
 export const calendarIdeaReportSchema = z.object({ reportId: z.string().uuid() });
 export const deleteCalendarIdeaSchema = calendarIdeaReportSchema.extend({ ideaId: z.string().uuid() });
+export const acceptCalendarIdeaSchema = deleteCalendarIdeaSchema.extend({ accepted: z.boolean(), date: optionalDate });

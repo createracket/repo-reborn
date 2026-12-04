@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Add admin-only idea ticks that atomically create/remove linked Key events and hide accepted ideas publicly; verified real admin tick/untick, live calendar/list, visitor rejection, unsaved-row preservation and cleanup. Twelve tests pass.
+- [x] Make newly added Key events start folded, matching the confirmed preference; verified at the user's phone-sized viewport.
+
 - [x] Restore six Stand Atlantic URLs from matching retained scraper results; preserve source URLs before/with metric fetches across all report builders; move Save post into each entry's visible top row. Verified saved URL survives Save/reload and desktop/mobile placement.
 - [ ] Restore five older Stand Atlantic October URLs (Instores, Blind Ranking, already huge, in the building, choose yer fighter); blocked on original links from the user because their saved scraper results have expired.
 

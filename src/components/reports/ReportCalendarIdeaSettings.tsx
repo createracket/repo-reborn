@@ -5,10 +5,12 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { calendarIdeaCategoryLabel, calendarIdeaTimingLabel, type CalendarIdeaSubmission } from "@/lib/report-calendar-ideas";
-import { deleteCalendarIdea, getCalendarIdeaAdmin, setCalendarIdeaSubmissions } from "@/lib/report-calendar-ideas.functions";
+import { deleteCalendarIdea, getCalendarIdeaAdmin, setCalendarIdeaSubmissions, setCalendarIdeaAccepted } from "@/lib/report-calendar-ideas.functions";
 
-export function ReportCalendarIdeaSettings({ reportId }: { reportId: string }) {
+export function ReportCalendarIdeaSettings({ reportId, onAcceptedChange }: { reportId: string; onAcceptedChange: (ideaId: string, event: { idea_id?: string; date: string; label: string; idea_label?: string } | null) => void | Promise<void> }) {
   const [enabled, setEnabled] = useState(false);
   const [ideas, setIdeas] = useState<CalendarIdeaSubmission[]>([]);
   const [loading, setLoading] = useState(true);
@@ -17,6 +19,22 @@ export function ReportCalendarIdeaSettings({ reportId }: { reportId: string }) {
   const loadAdmin = useServerFn(getCalendarIdeaAdmin);
   const saveSetting = useServerFn(setCalendarIdeaSubmissions);
   const removeIdea = useServerFn(deleteCalendarIdea);
+  const acceptIdea = useServerFn(setCalendarIdeaAccepted);
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
+  const [dates, setDates] = useState<Record<string, string>>({});
+
+  async function accept(idea: CalendarIdeaSubmission, accepted: boolean) {
+    const date = dates[idea.id] || idea.target_date || "";
+    if (accepted && !date) { toast.error("Choose a specific date first"); return; }
+    setAcceptingId(idea.id);
+    try {
+      const result = await acceptIdea({ data: { reportId, ideaId: idea.id, accepted, date } });
+      setIdeas((current) => current.map((item) => item.id === idea.id ? { ...item, accepted } : item));
+      await onAcceptedChange(idea.id, result.events.find((event) => event.idea_id === idea.id) ?? null);
+      toast.success(accepted ? "Added to Key events" : "Returned to content ideas");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not update idea"); }
+    finally { setAcceptingId(null); }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -98,8 +116,15 @@ export function ReportCalendarIdeaSettings({ reportId }: { reportId: string }) {
                           <span className="text-xs text-muted-foreground">{idea.author_name || "Anonymous"} · {new Date(idea.created_at).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}</span>
                         </div>
                         <p className="mt-2 whitespace-pre-wrap break-words text-sm">{idea.body}</p>
+                        <div className="mt-3 flex flex-wrap items-center gap-3">
+                          {!idea.target_date && !idea.accepted && <Input type="date" aria-label={`Calendar date for ${idea.body}`} className="w-40" value={dates[idea.id] ?? ""} onChange={(event) => setDates((current) => ({ ...current, [idea.id]: event.target.value }))} />}
+                          <label className="flex items-center gap-2 text-xs font-medium">
+                            <Checkbox aria-label={`Keep in calendar: ${idea.body}`} checked={idea.accepted === true} disabled={acceptingId !== null || removingId !== null} onCheckedChange={(checked) => void accept(idea, checked === true)} />
+                            {idea.accepted ? "In Key events" : "Keep in calendar"}
+                          </label>
+                        </div>
                       </div>
-                      <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" aria-label="Remove submitted idea" disabled={removingId === idea.id} onClick={() => void remove(idea)}>
+                      <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" aria-label="Remove submitted idea" disabled={removingId === idea.id || acceptingId !== null || idea.accepted === true} title={idea.accepted ? "Untick before removing this idea" : "Remove idea"} onClick={() => void remove(idea)}>
                         <Trash2 className="size-4" />
                       </Button>
                     </div>

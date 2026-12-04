@@ -8,6 +8,8 @@ import {
   calendarIdeaFeatureEnabled,
   calendarIdeaSubmissionSchema,
   calendarIdeaTimingLabel,
+  mergeAcceptedIdeaEvent,
+  acceptCalendarIdeaSchema,
 } from "./report-calendar-ideas";
 
 test("calendar idea submissions stay limited to selected reports", () => {
@@ -85,4 +87,24 @@ test("idea cards format exact dates and month-only choices without shifting time
 test("content ideas are enabled on Chats and Stand Atlantic reports", () => {
   assert.equal(calendarIdeaFeatureEnabled("chats-socials"), true);
   assert.equal(calendarIdeaFeatureEnabled("stat-socials"), true);
+});
+
+test("ticking creates one linked Key event without changing unsaved calendar rows", () => {
+  const unsaved: { label: string; date: string; idea_id?: string } = { label: "Unsaved change", date: "" };
+  const event = { label: "The Cribs ex-stock", date: "2026-12-08", idea_id: "idea-1" };
+  const once = mergeAcceptedIdeaEvent([unsaved], "idea-1", event);
+  assert.deepEqual(once, [event, unsaved]);
+  assert.deepEqual(mergeAcceptedIdeaEvent(once, "idea-1", event), [event, unsaved]);
+});
+
+test("unticking removes only the corresponding Key event", () => {
+  const other = { idea_id: "idea-2", label: "Other event" };
+  assert.deepEqual(mergeAcceptedIdeaEvent([{ idea_id: "idea-1", label: "Accepted idea" }, other], "idea-1", null), [other]);
+});
+
+test("acceptance requires a boolean tick and validates the chosen calendar date", () => {
+  const base = { reportId: "00000000-0000-4000-8000-000000000001", ideaId: "00000000-0000-4000-8000-000000000002" };
+  assert.equal(acceptCalendarIdeaSchema.safeParse({ ...base, accepted: true, date: "2026-12-08" }).success, true);
+  assert.equal(acceptCalendarIdeaSchema.safeParse({ ...base, accepted: true, date: "2026-02-30" }).success, false);
+  assert.equal(acceptCalendarIdeaSchema.safeParse({ ...base, accepted: "true" }).success, false);
 });

@@ -11,11 +11,11 @@ import { compareCalendarEvents, REPORT_CALENDAR_TIMEZONE, validCalendarTime } fr
 import { calendarEntriesByLive } from "@/lib/report-calendar-live";
 import { calendarBrandChannels, channelThumbnails, fillChannelThumbnails, selectedCalendarChannels, type CalendarBrandChannels, type JungleChannel } from "@/lib/report-calendar-channels";
 import { ReportCalendarIdeaSettings } from "@/components/reports/ReportCalendarIdeaSettings";
-import { calendarIdeaFeatureEnabled } from "@/lib/report-calendar-ideas";
+import { calendarIdeaFeatureEnabled, mergeAcceptedIdeaEvent } from "@/lib/report-calendar-ideas";
 
 const sb = supabase as any;
 
-type Ev = { date: string; time: string; timezone: string; label: string; url: string; platforms: string[]; brand_channels: CalendarBrandChannels; live: boolean; _open: boolean };
+type Ev = { date: string; time: string; timezone: string; label: string; url: string; platforms: string[]; brand_channels: CalendarBrandChannels; live: boolean; _open: boolean; idea_id?: string; idea_label?: string };
 
 /** Report builder card: calendar tab switch + key events (mirrors the roster builder). */
 export function ReportCalendarSettings({
@@ -28,7 +28,7 @@ export function ReportCalendarSettings({
   reportId: string;
   reportSlug: string;
   showCalendar: boolean;
-  events: Array<{ date?: string | null; time?: string | null; timezone?: string | null; label?: string | null; url?: string | null; platforms?: string[] | null; brand_channels?: CalendarBrandChannels | null; live?: boolean | null }> | null | undefined;
+  events: Array<{ date?: string | null; time?: string | null; timezone?: string | null; label?: string | null; url?: string | null; platforms?: string[] | null; brand_channels?: CalendarBrandChannels | null; live?: boolean | null; idea_id?: string; idea_label?: string }> | null | undefined;
   onChanged: () => void | Promise<void>;
 }) {
   const [on, setOn] = useState(showCalendar);
@@ -51,6 +51,8 @@ export function ReportCalendarSettings({
         brand_channels: e.brand_channels ?? {},
          live: e.live === true,
         _open: false,
+        ...(e.idea_id ? { idea_id: e.idea_id } : {}),
+        ...(e.idea_label ? { idea_label: e.idea_label } : {}),
       })),
     );
   }, [reportId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -77,7 +79,7 @@ export function ReportCalendarSettings({
     const cleaned = rows.map((e) => {
       let url = e.url.trim();
       if (url && !/^https?:\/\//i.test(url)) url = `https://${url}`;
-      return { date: e.date, time: e.time.trim() || null, timezone: e.timezone || REPORT_CALENDAR_TIMEZONE, label: e.label.trim(), url: url || null, platforms: e.platforms, live: e.live, ...(reportSlug === "jungle" ? { brand_channels: e.brand_channels } : {}) };
+      return { date: e.date, time: e.time.trim() || null, timezone: e.timezone || REPORT_CALENDAR_TIMEZONE, label: e.label.trim(), url: url || null, platforms: e.platforms, live: e.live, ...(reportSlug === "jungle" ? { brand_channels: e.brand_channels } : {}), ...(e.idea_id ? { idea_id: e.idea_id } : {}), ...(e.idea_label ? { idea_label: e.idea_label } : {}) };
     });
     const { error } = await sb.from("campaign_reports").update({ calendar_events: cleaned }).eq("id", reportId);
     setSaving(false);
@@ -278,7 +280,10 @@ export function ReportCalendarSettings({
           <div className="text-sm font-medium">Show calendar view</div>
           <Switch checked={on} onCheckedChange={toggle} />
         </div>
-        {calendarIdeaFeatureEnabled(reportSlug ?? "") && <ReportCalendarIdeaSettings reportId={reportId} />}
+        {calendarIdeaFeatureEnabled(reportSlug ?? "") && <ReportCalendarIdeaSettings reportId={reportId} onAcceptedChange={async (ideaId, event) => {
+          setDraft((current) => mergeAcceptedIdeaEvent(current, ideaId, event ? { ...event, time: "", timezone: REPORT_CALENDAR_TIMEZONE, url: "", platforms: [], brand_channels: {}, live: false, _open: false } : null));
+          await onChanged();
+        }} />}
         <div className="rounded-lg border border-border/60 p-3">
           <div className="text-sm font-medium">Key events</div>
           <div className="mt-1 text-xs text-muted-foreground">
@@ -290,7 +295,7 @@ export function ReportCalendarSettings({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setDraft((d) => [{ date: "", time: "", timezone: REPORT_CALENDAR_TIMEZONE, label: "", url: "", platforms: [], brand_channels: {}, live: false, _open: true }, ...d])}
+                onClick={() => setDraft((d) => [{ date: "", time: "", timezone: REPORT_CALENDAR_TIMEZONE, label: "", url: "", platforms: [], brand_channels: {}, live: false, _open: false }, ...d])}
               >
                 Add key event
               </Button>
