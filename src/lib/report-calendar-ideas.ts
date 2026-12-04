@@ -33,9 +33,9 @@ export type CalendarIdeaSubmission = {
 export const MAX_CALENDAR_IDEA_LENGTH = 2000;
 export const MAX_CALENDAR_IDEAS_PER_REPORT = 200;
 
-/** Public idea submissions are limited to the Jungle report for now. */
+/** Public idea submissions are enabled for selected reports. */
 export function calendarIdeaFeatureEnabled(slug: string) {
-  return slug === "jungle";
+  return slug === "jungle" || slug === "chats-socials" || slug === "stat-socials";
 }
 
 export function calendarIdeaCategoryLabel(category: CalendarIdeaCategory) {

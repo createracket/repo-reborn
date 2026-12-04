@@ -35,7 +35,7 @@ const Email = ({ campaignTitle, categoryLabel, authorName, body, timingLabel, bu
 
 export const template = {
   component: Email,
-  subject: (data: Record<string, any>) => `New Jungle calendar idea — ${data.categoryLabel || 'General promo'}`,
+  subject: (data: Record<string, any>) => `New calendar idea — ${data.categoryLabel || 'General promo'}`,
   displayName: 'Calendar idea submitted',
   to: 'community@createracket.com',
   previewData: {

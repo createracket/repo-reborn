@@ -114,10 +114,10 @@ export const submitCalendarIdea = createServerFn({ method: "POST" })
         const { data: firstTask } = await admin.from("admin_tasks").select("sort_order").order("sort_order", { ascending: true }).limit(1).maybeSingle();
         const { error: taskError } = await admin.from("admin_tasks").insert({
           user_id: taskUserId,
-          title: `New Jungle ${categoryLabel.toLowerCase()} idea${idea.author_name ? ` from ${idea.author_name}` : ""}`,
+          title: `New ${report.title || "report"} ${categoryLabel.toLowerCase()} idea${idea.author_name ? ` from ${idea.author_name}` : ""}`,
           notes: timingLabel ? `Timing: ${timingLabel}\n\n${idea.body}` : idea.body,
           link_url: `/campaign-reports?edit=${report.id}`,
-          related_label: "Jungle calendar idea",
+          related_label: "Calendar idea",
           sort_order: (firstTask?.sort_order ?? 0) - 1,
         });
         if (taskError) throw taskError;
@@ -138,7 +138,7 @@ export const submitCalendarIdea = createServerFn({ method: "POST" })
           body: idea.body,
           timingLabel,
           builderUrl: `${SITE}/campaign-reports?edit=${report.id}`,
-          calendarUrl: `${SITE}/report/jungle?view=calendar`,
+          calendarUrl: `${SITE}/report/${data.slug}?view=calendar`,
         },
         idempotencyKey: `calendar-idea-submitted-${idea.id}`,
       });

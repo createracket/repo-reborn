@@ -10,9 +10,8 @@ import {
   calendarIdeaTimingLabel,
 } from "./report-calendar-ideas";
 
-test("Jungle is the only report with public calendar idea submissions", () => {
+test("calendar idea submissions stay limited to selected reports", () => {
   assert.equal(calendarIdeaFeatureEnabled("jungle"), true);
-  assert.equal(calendarIdeaFeatureEnabled("chats-socials"), false);
   assert.equal(calendarIdeaFeatureEnabled("tixel-brand-ads"), false);
 });
 
@@ -81,4 +80,9 @@ test("idea cards format exact dates and month-only choices without shifting time
   assert.equal(calendarIdeaTimingLabel({ target_date: "2027-01-15", target_month: null }), "15 January 2027");
   assert.equal(calendarIdeaTimingLabel({ target_date: null, target_month: "2027-01" }), "January 2027");
   assert.equal(calendarIdeaTimingLabel({ target_date: null, target_month: null }), null);
+});
+
+test("content ideas are enabled on Chats and Stand Atlantic reports", () => {
+  assert.equal(calendarIdeaFeatureEnabled("chats-socials"), true);
+  assert.equal(calendarIdeaFeatureEnabled("stat-socials"), true);
 });
