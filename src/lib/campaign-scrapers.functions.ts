@@ -116,6 +116,64 @@ async function runApifyActor(
   return (await res.json()) as unknown[];
 }
 
+type RestrictedInstagramItem = {
+  image?: string;
+  description?: string;
+  user?: { username?: string };
+};
+
+/** Parses "50 likes, 3 comments - user on November 4, 2026: \"caption\"" from Instagram's partial page data. */
+export function parseRestrictedInstagramDescription(desc: string) {
+  const num = (re: RegExp) => {
+    const m = desc.match(re);
+    if (!m) return null;
+    const raw = m[1].replace(/,/g, "").toUpperCase();
+    const mult = raw.endsWith("K") ? 1e3 : raw.endsWith("M") ? 1e6 : 1;
+    const n = parseFloat(raw) * mult;
+    return Number.isFinite(n) ? Math.round(n) : null;
+  };
+  const date = desc.match(/ on ([A-Z][a-z]+ \d{1,2}, \d{4})/);
+  const parsed = date ? new Date(`${date[1]} 00:00:00 UTC`) : null;
+  const cap = desc.match(/: "([\s\S]*)"\.?\s*$/);
+  return {
+    likes: num(/^([\d.,]+[KM]?) likes?/i),
+    comments: num(/([\d.,]+[KM]?) comments?/i),
+    posted_at: parsed && !isNaN(parsed.getTime()) ? parsed.toISOString() : null,
+    caption: cap ? cap[1] : null,
+  };
+}
+
+/** Age-restricted posts (e.g. alcohol) only expose a preview image and like/comment counts. */
+async function restrictedInstagramResult(p: RestrictedInstagramItem, url: string): Promise<ScrapeResult> {
+  const d = parseRestrictedInstagramDescription(p.description ?? "");
+  if (!p.image && d.likes == null && d.comments == null) {
+    return {
+      ok: false,
+      error: "Instagram has age-restricted this post, so its metrics can't be fetched — enter them manually.",
+    };
+  }
+  let followers: number | null = null;
+  const handle = p.user?.username ?? extractInstagramHandle(url);
+  if (handle) {
+    const prof = await scrapeInstagramProfile(`https://www.instagram.com/${handle}/`);
+    if (prof.ok) followers = prof.followers;
+  }
+  return {
+    ok: true,
+    platform: "instagram",
+    metrics: {
+      views: null,
+      likes: d.likes,
+      comments: d.comments,
+      followers,
+      caption: d.caption,
+      thumbnail_url: await mirrorOrKeep(p.image ?? null, "ig-post"),
+      posted_at: d.posted_at,
+      hashtags: [],
+    },
+  };
+}
+
 async function scrapeInstagram(url: string): Promise<ScrapeResult> {
   const token = process.env.APIFY_API_TOKEN;
   if (!token)
@@ -143,6 +201,9 @@ async function scrapeInstagram(url: string): Promise<ScrapeResult> {
     }>;
     const p = results[0];
     if (!p) return { ok: false, error: "No Instagram post returned." };
+    if ((p as { error?: string }).error === "restricted_page") {
+      return await restrictedInstagramResult(p as RestrictedInstagramItem, url);
+    }
     let followers =
       p.ownerFollowersCount ??
       p.owner?.followersCount ??
