@@ -1,12 +1,13 @@
-import { describe, expect, it } from "bun:test";
+import assert from "node:assert/strict";
+import { test } from "node:test";
 import { containsOffensiveTerms } from "./offensive-terms";
-describe("containsOffensiveTerms", () => {
-  it("flags obvious slurs and swearing", () => {
-    expect(containsOffensiveTerms("you f*cking idiot")).toBe(true);
-    expect(containsOffensiveTerms("great idea", "Shit name")).toBe(true);
-  });
-  it("ignores clean text and words containing terms", () => {
-    expect(containsOffensiveTerms("Scunthorpe classic merch drop", "Dickens")).toBe(false);
-    expect(containsOffensiveTerms(null, "")).toBe(false);
-  });
+
+test("flags obvious slurs and swearing", () => {
+  assert.equal(containsOffensiveTerms("you f*cking idiot"), true);
+  assert.equal(containsOffensiveTerms("great idea", "Shit name"), true);
+});
+
+test("ignores clean text and words containing terms", () => {
+  assert.equal(containsOffensiveTerms("Scunthorpe classic merch drop", "Dickens"), false);
+  assert.equal(containsOffensiveTerms(null, ""), false);
 });
