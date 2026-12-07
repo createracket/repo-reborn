@@ -26,6 +26,7 @@ import { showsReportMetrics } from "@/lib/report-metrics-visibility";
 import { compareReportPosts, reportPostTime } from "@/lib/report-post-order";
 import { hasNewFollowers, newFollowersEnabled, orderByNewFollowers } from "@/lib/report-new-followers";
 import { hidesCreatorLabel } from "@/lib/report-creator-label";
+import { resolveReportSortMode, showsByCreatorSort } from "@/lib/report-creator-sort";
 import { formatReportPostDate } from "@/lib/report-post-date";
 import { listeningEnabled } from "@/lib/campaign-listening";
 import { ReportListeningSection } from "@/components/reports/ReportListeningSection";
@@ -413,6 +414,11 @@ function PublicReportPage() {
   const hasExtraMentions = creators.some((c) => c.posts.some((p) => !!p.extra_mention));
   const allPosts = scopedCreators.flatMap((c) => c.posts);
   const hasPosts = creators.some((c) => c.posts.length > 0);
+  // "By creator" only means something once the report shows more than one creator.
+  const canGroupByCreator = showsByCreatorSort(
+    creators.filter((c) => c.posts.length > 0).length,
+  );
+  const activeSortMode = resolveReportSortMode(sortMode, canGroupByCreator);
   const hasCalendar = !!report?.show_calendar && (ideaSubmissionsOn || ((report?.calendar_events ?? []) as CalendarEvent[]).length > 0 || creators.some((c) => datesOf(c as never).length > 0));
   const availableViews = ([
     ...(hasPosts ? ["posts" as const] : []),
@@ -484,7 +490,7 @@ function PublicReportPage() {
 
   // Only render `visibleCount` posts at a time so long reports stay fast.
   const filteredPostCount =
-    sortMode === "followers"
+    activeSortMode === "followers"
       ? flatPostsByFollowers.length
       : filteredCreators.reduce((n, c) => n + c.posts.length, 0);
   const visibleCreators = (() => {
@@ -502,7 +508,7 @@ function PublicReportPage() {
   const visibleFlatByViews = flatPostsByViews.slice(0, visibleCount);
   const visibleFlatByFollowers = flatPostsByFollowers.slice(0, visibleCount);
   const visibleFlatSorted =
-    sortMode === "latest" ? visibleFlatPosts : sortMode === "followers" ? visibleFlatByFollowers : visibleFlatByViews;
+    activeSortMode === "latest" ? visibleFlatPosts : activeSortMode === "followers" ? visibleFlatByFollowers : visibleFlatByViews;
   const hasMorePosts = filteredPostCount > visibleCount;
 
 
@@ -726,10 +732,12 @@ function PublicReportPage() {
             ideaSubmissionsEnabled={ideaSubmissionsOn}
             refreshTick={refreshTick}
             onPick={(id) => {
-              setSortMode("creator");
+              setSortMode(canGroupByCreator ? "creator" : "latest");
               setView("posts");
               setTimeout(() => {
-                document.getElementById(`creator-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                document
+                  .getElementById(canGroupByCreator ? `creator-${id}` : "report-posts")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
               }, 80);
             }}
           />
@@ -738,7 +746,9 @@ function PublicReportPage() {
           <div className="mt-10 flex flex-wrap items-center justify-end gap-3">
             <div className="flex items-center gap-1.5">
               {([
-                { key: "creator", label: "By creator" },
+                ...(canGroupByCreator
+                  ? ([{ key: "creator", label: "By creator" }] as const)
+                  : []),
                 { key: "latest", label: "Latest first" },
                 { key: "views", label: "Top views" },
                 ...(hasFollowerEntries ? ([{ key: "followers", label: "Followers" }] as const) : []),
@@ -746,9 +756,9 @@ function PublicReportPage() {
                 <button
                   key={opt.key}
                   onClick={() => setSortMode(opt.key)}
-                  aria-pressed={sortMode === opt.key}
+                  aria-pressed={activeSortMode === opt.key}
                   className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-                    sortMode === opt.key
+                    activeSortMode === opt.key
                       ? "border-foreground bg-foreground text-background"
                       : "border-border text-muted-foreground hover:text-foreground"
                   }`}
@@ -837,10 +847,10 @@ function PublicReportPage() {
 
 
 
-        <section className="mt-6 space-y-10">
-          {filteredCreators.length === 0 || (sortMode === "followers" && flatPostsByFollowers.length === 0) ? (
+        <section id="report-posts" className="mt-6 space-y-10">
+          {filteredCreators.length === 0 || (activeSortMode === "followers" && flatPostsByFollowers.length === 0) ? (
             <p className="text-sm text-muted-foreground">
-              {sortMode === "followers"
+              {activeSortMode === "followers"
                 ? "No posts with new followers match this filter."
                 : monthFilter === "all" && platformFilter === "all"
                   ? "No creators on this report yet."
@@ -848,14 +858,14 @@ function PublicReportPage() {
             </p>
           ) : report.template === "simple" ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-              {(sortMode === "creator"
+              {(activeSortMode === "creator"
                 ? visibleCreators.flatMap((c) => c.posts.map((p) => ({ post: p, creator: c })))
                 : visibleFlatSorted
               ).map(({ post, creator }) => (
                 <SimplePostCard key={post.id} post={post} creator={creator} showNewFollowers={newFollowersEnabled(report.slug)} hideCreatorLabel={hidesCreatorLabel(report.slug)} brandThumbnails={report.slug === "jungle" ? channelThumbnails(report.calendar_events) : undefined} />
               ))}
             </div>
-          ) : sortMode !== "creator" ? (
+          ) : activeSortMode !== "creator" ? (
             <div className="space-y-4">
               {visibleFlatSorted.map(({ post, creator }) => (
                 <PostCard
