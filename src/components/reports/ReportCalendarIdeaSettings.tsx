@@ -1,3 +1,4 @@
+import { containsOffensiveTerms } from "@/lib/offensive-terms";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronDown, ChevronRight, Lightbulb, Trash2 } from "lucide-react";
@@ -99,7 +100,8 @@ export function ReportCalendarIdeaSettings({ reportId, onAcceptedChange }: { rep
             <div className="flex flex-wrap items-center gap-2">
               <Badge className="bg-pink-accent text-pink-ink hover:bg-pink-accent">{calendarIdeaCategoryLabel(idea.category)}</Badge>
               {timingLabel && <Badge variant="outline">{timingLabel}</Badge>}
-              <span className="text-xs text-muted-foreground">{idea.author_name || "Anonymous"} · {new Date(idea.created_at).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}</span>
+              {containsOffensiveTerms(idea.body, idea.author_name) && <Badge className="bg-red-600 text-white hover:bg-red-600">Possible offensive language</Badge>}
+              <span className="text-xs text-muted-foreground">{idea.author_name ? `${idea.author_name} · ` : ""}{new Date(idea.created_at).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}</span>
             </div>
             <p className="mt-2 whitespace-pre-wrap break-words text-sm">{idea.body}</p>
             <div className="mt-3 flex flex-wrap items-center gap-3">

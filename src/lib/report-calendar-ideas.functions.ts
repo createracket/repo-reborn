@@ -1,3 +1,4 @@
+import { containsOffensiveTerms } from "./offensive-terms";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -128,7 +129,7 @@ export const submitCalendarIdea = createServerFn({ method: "POST" })
         const { data: firstTask } = await admin.from("admin_tasks").select("sort_order").order("sort_order", { ascending: true }).limit(1).maybeSingle();
         const { error: taskError } = await admin.from("admin_tasks").insert({
           user_id: taskUserId,
-          title: `New ${report.title || "report"} ${categoryLabel.toLowerCase()} idea${idea.author_name ? ` from ${idea.author_name}` : ""}`,
+          title: `${containsOffensiveTerms(idea.body, idea.author_name) ? "[Flagged: possible offensive language] " : ""}New ${report.title || "report"} ${categoryLabel.toLowerCase()} idea${idea.author_name ? ` from ${idea.author_name}` : ""}`,
           notes: timingLabel ? `Timing: ${timingLabel}\n\n${idea.body}` : idea.body,
           link_url: `/campaign-reports?edit=${report.id}`,
           related_label: "Calendar idea",
@@ -148,7 +149,8 @@ export const submitCalendarIdea = createServerFn({ method: "POST" })
         templateData: {
           campaignTitle: report.title,
           categoryLabel,
-          authorName: idea.author_name || "Anonymous",
+          authorName: idea.author_name || "",
+          flagged: containsOffensiveTerms(idea.body, idea.author_name),
           body: idea.body,
           timingLabel,
           builderUrl: `${SITE}/campaign-reports?edit=${report.id}`,

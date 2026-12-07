@@ -210,7 +210,7 @@ export function ReportCalendarIdeaList({ ideas }: { ideas: CalendarIdeaSubmissio
                 <Badge className="bg-pink-accent text-pink-ink hover:bg-pink-accent">{calendarIdeaCategoryLabel(idea.category)}</Badge>
                 {timingLabel && <Badge variant="outline">{timingLabel}</Badge>}
                 <span className="text-xs text-muted-foreground">
-                  {idea.author_name || "Anonymous"} · {new Date(idea.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}
+                  {idea.author_name ? `${idea.author_name} · ` : ""}{new Date(idea.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}
                 </span>
               </div>
               <p className="mt-2 whitespace-pre-wrap break-words text-sm">{idea.body}</p>

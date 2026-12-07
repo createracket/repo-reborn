@@ -10,9 +10,10 @@ interface Props {
   timingLabel?: string
   builderUrl?: string
   calendarUrl?: string
+  flagged?: boolean
 }
 
-const Email = ({ campaignTitle, categoryLabel, authorName, body, timingLabel, builderUrl, calendarUrl }: Props) => (
+const Email = ({ campaignTitle, categoryLabel, authorName, body, timingLabel, builderUrl, calendarUrl, flagged }: Props) => (
   <Html lang="en">
     <Head />
     <Preview>New calendar idea for {campaignTitle || 'Jungle'}</Preview>
@@ -21,7 +22,8 @@ const Email = ({ campaignTitle, categoryLabel, authorName, body, timingLabel, bu
         <Heading>New calendar idea</Heading>
         <Text>A new public idea was submitted for {campaignTitle || 'Jungle'}.</Text>
         <Text><strong>Type:</strong> {categoryLabel || 'General promo'}</Text>
-        <Text><strong>From:</strong> {authorName || 'Anonymous'}</Text>
+        {flagged && <Text style={{ color: '#dc2626', fontWeight: 'bold' }}>Flagged: this idea may contain offensive language. Review and remove it if needed.</Text>}
+        {authorName && <Text><strong>From:</strong> {authorName}</Text>}
         {timingLabel && <Text><strong>Timing:</strong> {timingLabel}</Text>}
         <Text><strong>Idea:</strong></Text>
         <Text style={{ whiteSpace: 'pre-wrap' }}>{body || ''}</Text>
@@ -35,7 +37,7 @@ const Email = ({ campaignTitle, categoryLabel, authorName, body, timingLabel, bu
 
 export const template = {
   component: Email,
-  subject: (data: Record<string, any>) => `New calendar idea — ${data.categoryLabel || 'General promo'}`,
+  subject: (data: Record<string, any>) => `${data.flagged ? '[Flagged] ' : ''}New calendar idea — ${data.categoryLabel || 'General promo'}`,
   displayName: 'Calendar idea submitted',
   to: 'community@createracket.com',
   previewData: {
