@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { containsOffensiveTerms } from "./offensive-terms";
 describe("containsOffensiveTerms", () => {
   it("flags obvious slurs and swearing", () => {
