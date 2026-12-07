@@ -93,6 +93,7 @@ import { PostBrandChannels } from "@/components/reports/PostBrandChannels";
 import { reportCreatorGroups } from "@/lib/report-creator-groups";
 import { JungleCreatorAccountFields } from "@/components/reports/JungleCreatorAccountFields";
 import { reportPostSource } from "@/lib/report-post-link";
+import { reportAgeRestrictionPatch } from "@/lib/report-age-restriction";
 
 const sb = supabase as any;
 
@@ -190,6 +191,7 @@ type Post = {
   is_story?: boolean | null;
   brand_channels?: CalendarBrandChannels | null;
   new_followers?: number | null;
+  age_restricted?: boolean;
   co_posters?: unknown;
   position: number;
   metrics_updated_at: string | null;
@@ -1744,6 +1746,8 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
   const dismiss = useServerFn(dismissReportPost);
   const [saving, setSaving] = useState(false);
   const [scraping, setScraping] = useState(false);
+  const [ageRestricted, setAgeRestricted] = useState(post.age_restricted === true);
+  useEffect(() => setAgeRestricted(post.age_restricted === true), [post.age_restricted]);
   const [expanded, setExpanded] = useState(false);
   const [open, setOpen] = useState(false);
   const fetchFollowers = useServerFn(scrapeProfileFollowers);
@@ -2039,6 +2043,12 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
       const { error: sourceError } = await sb.from("campaign_report_posts").update(source).eq("id", post.id);
       if (sourceError) throw sourceError;
       const result = await scrape({ data: { url: source.post_url } });
+      const restrictionPatch = reportAgeRestrictionPatch(result);
+      if (result.ageRestricted) {
+        setAgeRestricted(true);
+        const { error } = await sb.from("campaign_report_posts").update(restrictionPatch).eq("id", post.id);
+        if (error) throw error;
+      }
       if (!result.ok) {
         toast.error(result.error);
         setScraping(false);
@@ -2069,6 +2079,7 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
         .from("campaign_report_posts")
         .update({
           ...source,
+          ...restrictionPatch,
           thumbnail_url: patch.thumbnail_url || null,
           caption: patch.caption || null,
           posted_at: patch.posted_at ? new Date(patch.posted_at).toISOString() : null,
@@ -2086,6 +2097,7 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
         })
         .eq("id", post.id);
       if (metricsError) throw metricsError;
+      setAgeRestricted(result.ageRestricted === true);
       toast.success("Metrics fetched");
       await onChanged();
     } catch (e) {
@@ -2097,6 +2109,9 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
 
   return (
     <div ref={setNodeRef} style={dragStyle} className="rounded-lg border border-border/60 bg-background/40 p-4 space-y-3">
+      {ageRestricted && (
+        <p className="text-sm font-medium text-destructive" role="note">age restriction - content limited</p>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"

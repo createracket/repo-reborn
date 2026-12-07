@@ -23,8 +23,8 @@ type ScrapedMetrics = {
 };
 
 type ScrapeResult =
-  | { ok: true; platform: "instagram" | "tiktok" | "youtube"; metrics: ScrapedMetrics }
-  | { ok: false; error: string };
+  | { ok: true; platform: "instagram" | "tiktok" | "youtube"; metrics: ScrapedMetrics; ageRestricted?: boolean }
+  | { ok: false; error: string; ageRestricted?: boolean };
 
 async function scrapeYouTube(url: string): Promise<ScrapeResult> {
   const key = process.env.GOOGLE_API_KEY;
@@ -150,6 +150,7 @@ async function restrictedInstagramResult(p: RestrictedInstagramItem, url: string
     return {
       ok: false,
       error: "Instagram has age-restricted this post, so its metrics can't be fetched — enter them manually.",
+      ageRestricted: true,
     };
   }
   let followers: number | null = null;
@@ -161,6 +162,7 @@ async function restrictedInstagramResult(p: RestrictedInstagramItem, url: string
   return {
     ok: true,
     platform: "instagram",
+    ageRestricted: true,
     metrics: {
       views: null,
       likes: d.likes,

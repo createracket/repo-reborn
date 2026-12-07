@@ -567,6 +567,7 @@ export type Database = {
       campaign_report_posts: {
         Row: {
           account_synced_at: string | null
+          age_restricted: boolean
           auto_added: boolean
           brand_channels: NonNullable<Json>
           brand_tag: string | null
@@ -603,6 +604,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           account_synced_at?: string | null
+          age_restricted?: boolean
           auto_added?: boolean
           brand_channels?: NonNullable<Json>
           brand_tag?: string | null
@@ -638,6 +640,7 @@ export type Database = {
         }
         Update: {
           account_synced_at?: string | null
+          age_restricted?: boolean
           auto_added?: boolean
           brand_channels?: NonNullable<Json>
           brand_tag?: string | null

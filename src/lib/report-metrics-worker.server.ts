@@ -1,4 +1,5 @@
 import { scrapePostMetricsRaw } from "@/lib/campaign-scrapers.functions";
+import { reportAgeRestrictionPatch } from "@/lib/report-age-restriction";
 
 const CONCURRENCY = 4;
 /** Max items processed per invocation — keeps each request inside the worker limit. */
@@ -89,6 +90,12 @@ export async function processJob() {
     try {
       const url = item.post_url ?? "";
       const result = await withTimeout(scrapePostMetricsRaw(url), ITEM_TIMEOUT_MS);
+      const restrictionPatch = reportAgeRestrictionPatch(result);
+      if (result.ageRestricted) {
+        const { error } = await supabaseAdmin.from("campaign_report_posts")
+          .update(restrictionPatch).eq("id", item.post_id);
+        if (error) throw new Error(error.message);
+      }
       if (!result.ok) throw new Error(result.error);
 
       const m = result.metrics;
@@ -118,7 +125,7 @@ export async function processJob() {
 
       const { error } = await supabaseAdmin
         .from("campaign_report_posts")
-        .update(patch)
+        .update({ ...patch, ...restrictionPatch })
         .eq("id", item.post_id);
       if (error) throw new Error(error.message);
 
