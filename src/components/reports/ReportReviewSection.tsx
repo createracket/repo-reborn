@@ -97,14 +97,14 @@ function DraftCard({ draft, event, onChanged, hideCaptionHeading = false }: { dr
             <a href={draft.link_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-3" /> {hideCaptionHeading && !draft.hide_banner ? "Draft" : "Content"}</a>
           </Button>
         )}
-        {hideCaptionHeading ? (
-          draft.caption ? <p className="whitespace-pre-wrap break-words text-sm">{draft.caption}</p> : null
+        {draft.caption?.trim() ? (hideCaptionHeading ? (
+          <p className="whitespace-pre-wrap break-words text-sm">{draft.caption}</p>
         ) : (
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-purple-soft">Caption</p>
-            <p className="mt-1 whitespace-pre-wrap break-words text-sm">{draft.caption || "—"}</p>
+            <p className="mt-1 whitespace-pre-wrap break-words text-sm">{draft.caption}</p>
           </div>
-        )}
+        )) : null}
         {approved && (
           <p className="flex items-center gap-1.5 text-sm font-medium text-lime-soft">
             <CheckCircle2 className="size-4" /> Approved{draft.approved_by_name ? ` by ${draft.approved_by_name}` : ""}{draft.approved_at ? ` · ${new Date(draft.approved_at).toLocaleDateString("en-AU")}` : ""}
