@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { CheckCircle2, ChevronDown, ExternalLink, MessageSquare } from "lucide-react";
+import { CheckCircle2, ChevronDown, ExternalLink, MessageSquare, PauseCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -45,6 +45,7 @@ function DraftCard({ draft, event, onChanged, hideCaptionHeading = false }: { dr
   const [busy, setBusy] = useState(false);
   const tags = draftDisplayTags(draft.platforms, event?.platforms, draft.platform);
   const approved = draft.approval_status === "approved";
+  const held = draft.approval_status === "hold";
   const unresolvedComments = draft.comments.filter((c) => !c.resolved);
   const resolvedComments = draft.comments.filter((c) => c.resolved);
   const when = event?.date
@@ -55,6 +56,12 @@ function DraftCard({ draft, event, onChanged, hideCaptionHeading = false }: { dr
     setBusy(true);
     try { await approve({ data: { draftId: draft.id, name, approved: !approved } }); toast.success(approved ? "Approval removed" : "Approved — thanks!"); onChanged(); }
     catch { toast.error("Could not save approval"); }
+    finally { setBusy(false); }
+  }
+  async function toggleHold() {
+    setBusy(true);
+    try { await approve({ data: { draftId: draft.id, approved: false, held: !held } }); toast.success(held ? "Hold removed" : "On hold — not approved"); onChanged(); }
+    catch { toast.error("Could not save hold status"); }
     finally { setBusy(false); }
   }
   async function sendComment() {
@@ -103,6 +110,7 @@ function DraftCard({ draft, event, onChanged, hideCaptionHeading = false }: { dr
             <CheckCircle2 className="size-4" /> Approved{draft.approved_by_name ? ` by ${draft.approved_by_name}` : ""}{draft.approved_at ? ` · ${new Date(draft.approved_at).toLocaleDateString("en-AU")}` : ""}
           </p>
         )}
+        {held && <p className="flex items-center gap-1.5 text-sm font-medium text-purple-soft"><PauseCircle className="size-4 shrink-0" /> On hold — not approved</p>}
         {draft.approval_status === "amends" && !approved && (draft.comments.length > 0 && draft.comments.every((c) => c.resolved)
           ? <p className="text-sm font-medium text-lime-soft">Updated</p>
           : <p className="text-sm font-medium text-purple-soft">Amends requested</p>)}
@@ -145,6 +153,9 @@ function DraftCard({ draft, event, onChanged, hideCaptionHeading = false }: { dr
           <div className="flex flex-col gap-2">
             <Button type="button" variant={approved ? "outline" : "default"} size="sm" className="w-full" disabled={busy} onClick={toggleApprove}>
               <CheckCircle2 className="size-4" /> {approved ? "Undo approval" : "Approve"}
+            </Button>
+            <Button type="button" variant={held ? "purple" : "outline"} size="sm" className="w-full" disabled={busy} onClick={toggleHold}>
+              <PauseCircle className="size-4" /> {held ? "Undo hold" : "Hold"}
             </Button>
             <Button type="button" variant="outline" size="sm" className="w-full" disabled={busy} onClick={() => setShowAmends((s) => !s)}>
               <MessageSquare className="size-4" /> Request amends

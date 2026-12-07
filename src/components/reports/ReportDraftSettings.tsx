@@ -159,7 +159,7 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
   }
 
   const eventOptions = (events ?? []).filter((e) => e.date || e.label);
-  const statusLabel = (s: string) => (s === "approved" ? "Approved" : s === "amends" ? "Amends needed" : "Pending");
+  const statusLabel = (s: string) => (s === "approved" ? "Approved" : s === "hold" ? "On hold" : s === "amends" ? "Amends needed" : "Pending");
 
   const activeDrafts = sortDraftsForReview(drafts.filter((d) => !d.archived));
   const archivedDrafts = sortDraftsForReview(drafts.filter((d) => d.archived));

@@ -1,6 +1,20 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview, draftUploadMedia } from "./report-review";
+import { reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, reviewApproveSchema, draftDecisionPatch, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview, draftUploadMedia } from "./report-review";
+
+test("Hold explicitly marks content as not approved and clears approval details", () => {
+  const decision = reviewApproveSchema.parse({ draftId: "00000000-0000-4000-8000-000000000000", approved: false, held: true });
+  assert.deepEqual(draftDecisionPatch(decision, "2026-12-07T01:20:00Z"), { approval_status: "hold", approved_at: null, approved_by_name: null });
+});
+test("Approval replaces hold and removing hold returns to pending", () => {
+  assert.equal(draftDecisionPatch({ approved: true, held: false, name: "" }, "2026-12-07T01:20:00Z").approval_status, "approved");
+  assert.deepEqual(draftDecisionPatch({ approved: false, held: false, name: "" }, "2026-12-07T01:20:00Z"), { approval_status: "pending", approved_at: null, approved_by_name: null });
+});
+test("Conflicting hold and approval are rejected; older approval requests still work", () => {
+  const draftId = "00000000-0000-4000-8000-000000000000";
+  assert.equal(reviewApproveSchema.safeParse({ draftId, approved: true, held: true }).success, false);
+  assert.equal(reviewApproveSchema.parse({ draftId, approved: true }).held, false);
+});
 
 test("MOV uploads with a generic file type are saved as playable videos", () => {
   assert.deepEqual(draftUploadMedia({ name: "Chats.MOV", type: "application/octet-stream" }), { contentType: "video/quicktime", media_type: "video", ext: "mov" });

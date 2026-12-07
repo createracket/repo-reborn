@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { reviewApproveSchema, reviewCommentSchema, reviewEnabled, MAX_COMMENTS_PER_DRAFT, DRAFT_MEDIA_BUCKET, DRAFT_MEDIA_URL_TTL_SECONDS, type ReviewDraft } from "./report-review";
+import { reviewApproveSchema, reviewCommentSchema, reviewEnabled, draftDecisionPatch, MAX_COMMENTS_PER_DRAFT, DRAFT_MEDIA_BUCKET, DRAFT_MEDIA_URL_TTL_SECONDS, type ReviewDraft } from "./report-review";
 
 // Public (no login) actions. Only drafts that are published on a published,
 // code-free Review-enabled report can be touched.
@@ -39,11 +39,9 @@ export const setDraftApproval = createServerFn({ method: "POST" })
     const admin = await loadPublicDraft(data.draftId);
     const { error } = await admin
       .from("report_draft_posts")
-      .update(data.approved
-        ? { approval_status: "approved", approved_at: new Date().toISOString(), approved_by_name: data.name || null }
-        : { approval_status: "pending", approved_at: null, approved_by_name: null })
+      .update(draftDecisionPatch(data, new Date().toISOString()))
       .eq("id", data.draftId);
-    if (error) throw new Error("Could not save approval");
+    if (error) throw new Error("Could not save review status");
     return { ok: true };
   });
 

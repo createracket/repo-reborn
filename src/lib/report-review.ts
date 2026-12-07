@@ -27,7 +27,16 @@ export const reviewApproveSchema = z.object({
   draftId: z.string().uuid(),
   name: z.string().trim().max(80).optional().default(""),
   approved: z.boolean(),
-});
+  held: z.boolean().optional().default(false),
+}).refine((data) => !(data.approved && data.held), "Content cannot be approved and held at the same time");
+
+export function draftDecisionPatch(data: { approved: boolean; held: boolean; name: string }, now: string) {
+  return {
+    approval_status: data.held ? "hold" : data.approved ? "approved" : "pending",
+    approved_at: data.approved && !data.held ? now : null,
+    approved_by_name: data.approved && !data.held ? data.name || null : null,
+  };
+}
 export const MAX_COMMENTS_PER_DRAFT = 50;
 
 /** Private bucket for draft uploads; files are only reachable via short-lived signed links. */

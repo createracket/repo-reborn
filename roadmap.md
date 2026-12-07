@@ -1,6 +1,9 @@
 # Roadmap
 
-- [x] Diagnose Chats draft uploads: reproduced MOV misclassification, corrected detection and save-failure handling; verified real MOV upload, live Review playback, retained Dropbox link, reload, failed-replacement preservation and temporary-draft cleanup. Nine tests pass.
+- [x] Add Hold as an alternative to Approve on draft Review cards; verified signed-out Hold persistence, admin status, approval/hold replacement, Undo hold and mobile layout. Twelve tests pass.
+- [ ] Restore full access parameters for two accidentally affected Chats Dropbox drafts (phone-filmefffect-5.MOV and phone-filmefffect-4-30s.mov); rows and known file addresses restored, blocked on original full links from the user. Three empty test rows removed.
+
+- [x] Diagnose Chats draft uploads: reproduced MOV misclassification, corrected detection and save-failure handling; verified real MOV upload, live Review playback, retained Dropbox link, reload and failed-replacement preservation. Nine tests pass. Subsequent cleanup discrepancy is tracked above.
 
 - [x] Add admin-only idea ticks that atomically create/remove linked Key events and hide accepted ideas publicly; verified real admin tick/untick, live calendar/list, visitor rejection, unsaved-row preservation and cleanup. Twelve tests pass.
 - [x] Make newly added Key events start folded, matching the confirmed preference; verified at the user's phone-sized viewport.
