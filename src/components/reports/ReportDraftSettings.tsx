@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { calendarEventKey, findCalendarEvent, normalizeDraftLink, sortDraftsForReview, DRAFT_MEDIA_BUCKET, DRAFT_MEDIA_URL_TTL_SECONDS } from "@/lib/report-review";
+import { calendarEventKey, findCalendarEvent, normalizeDraftLink, sortDraftsForReview, draftUploadMedia, DRAFT_MEDIA_BUCKET, DRAFT_MEDIA_URL_TTL_SECONDS } from "@/lib/report-review";
 
 type CalEvent = { date?: string | null; time?: string | null; label?: string | null; platforms?: string[] | null };
 type Comment = { id: string; author_name: string | null; body: string; created_at: string; resolved: boolean };
@@ -27,6 +27,8 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
+  const [uploading, setUploading] = useState<string | null>(null);
+  const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
   // Admin-only previews of privately stored uploads (path -> short-lived link).
   const [previews, setPreviews] = useState<Record<string, string>>({});
   // Unsaved text edits per draft, kept until the admin saves.
@@ -73,10 +75,10 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
   }
   useEffect(() => { void load(); }, [reportId]);
 
-  async function update(id: string, patch: Partial<Draft>, msg?: string) {
-    setBusy(id);
+  async function update(id: string, patch: Partial<Draft>, msg?: string, manageBusy = true) {
+    if (manageBusy) setBusy(id);
     const { error } = await sb.from("report_draft_posts").update(patch).eq("id", id);
-    setBusy(null);
+    if (manageBusy) setBusy(null);
     if (error) { toast.error("Could not save draft"); return false; }
     setDrafts((ds) => ds.map((d) => (d.id === id ? { ...d, ...patch } : d)));
     if (msg) toast.success(msg);
@@ -99,18 +101,27 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
   }
   async function upload(d: Draft, file: File) {
     setBusy(d.id);
+    setUploading(d.id);
+    setUploadErrors((e) => ({ ...e, [d.id]: "" }));
     try {
-      const isVideo = file.type.startsWith("video/");
-      const ext = file.name.split(".").pop() || (isVideo ? "mp4" : "jpg");
+      const { contentType, media_type, ext } = draftUploadMedia(file);
       const path = `${reportId}/${d.id}-${Date.now()}.${ext}`;
-      const { error } = await supabase.storage.from(DRAFT_MEDIA_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+      const { error } = await supabase.storage.from(DRAFT_MEDIA_BUCKET).upload(path, file, { contentType, upsert: false });
       if (error) throw error;
       const old = d.media_path;
-      await update(d.id, { media_path: path, media_url: null, media_type: isVideo ? "video" : "image" }, "Media uploaded");
+      if (!await update(d.id, { media_path: path, media_url: null, media_type }, undefined, false)) {
+        await supabase.storage.from(DRAFT_MEDIA_BUCKET).remove([path]);
+        throw new Error("Video or photo uploaded, but could not be saved to this draft. Please try again.");
+      }
       await signPreviews([path]);
       if (old) void supabase.storage.from(DRAFT_MEDIA_BUCKET).remove([old]);
-    } catch (e) { toast.error((e as Error).message); }
-    finally { setBusy(null); }
+      toast.success("Media uploaded");
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Upload failed. Please try again.";
+      setUploadErrors((errors) => ({ ...errors, [d.id]: message }));
+      toast.error(message);
+    }
+    finally { setBusy(null); setUploading(null); }
   }
   async function uploadThumbnail(d: Draft, file: File) {
     if (!file.type.startsWith("image/")) return toast.error("Thumbnail must be an image");
@@ -121,9 +132,13 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
       const { error } = await supabase.storage.from(DRAFT_MEDIA_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
       if (error) throw error;
       const old = d.thumbnail_path;
-      await update(d.id, { thumbnail_path: path }, "Thumbnail uploaded");
+      if (!await update(d.id, { thumbnail_path: path }, undefined, false)) {
+        await supabase.storage.from(DRAFT_MEDIA_BUCKET).remove([path]);
+        throw new Error("Thumbnail could not be saved. Please try again.");
+      }
       await signPreviews([path]);
       if (old) void supabase.storage.from(DRAFT_MEDIA_BUCKET).remove([old]);
+      toast.success("Thumbnail uploaded");
     } catch (e) { toast.error((e as Error).message); }
     finally { setBusy(null); }
   }
@@ -163,10 +178,11 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
                     })()}
                   </div>
                   <label className="inline-flex cursor-pointer items-center gap-1 text-xs text-purple-soft hover:underline">
-                    <Upload className="size-3" /> {d.media_path || d.media_url ? "Replace media" : "Upload photo/video"}
+                    <Upload className="size-3" /> {uploading === d.id ? "Uploading…" : d.media_path || d.media_url ? "Replace media" : "Upload photo/video"}
                     <input type="file" accept="image/*,video/*" className="hidden" disabled={busy === d.id}
                       onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(d, f); e.target.value = ""; }} />
                   </label>
+                  {uploadErrors[d.id] && <p role="alert" className="text-xs text-destructive">{uploadErrors[d.id]}</p>}
                   {d.media_type === "video" && d.media_path && (
                     <div className="flex flex-col gap-1">
                       <label className="inline-flex cursor-pointer items-center gap-1 text-xs text-purple-soft hover:underline">

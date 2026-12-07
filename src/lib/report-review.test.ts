@@ -1,6 +1,17 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview } from "./report-review";
+import { reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview, draftUploadMedia } from "./report-review";
+
+test("MOV uploads with a generic file type are saved as playable videos", () => {
+  assert.deepEqual(draftUploadMedia({ name: "Chats.MOV", type: "application/octet-stream" }), { contentType: "video/quicktime", media_type: "video", ext: "mov" });
+});
+test("MP4 uploads with no file type are saved as videos", () => {
+  assert.equal(draftUploadMedia({ name: "Chats.mp4", type: "" }).media_type, "video");
+});
+test("Photos remain images and unrelated files cannot become draft media", () => {
+  assert.equal(draftUploadMedia({ name: "cover.png", type: "image/png" }).media_type, "image");
+  assert.throws(() => draftUploadMedia({ name: "notes.pdf", type: "application/pdf" }));
+});
 
 test("Review tab is only on the Chats and Tixel brand ads reports", () => {
   assert.equal(reviewEnabled("chats-socials"), true);

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Diagnose Chats draft uploads: reproduced MOV misclassification, corrected detection and save-failure handling; verified real MOV upload, live Review playback, retained Dropbox link, reload, failed-replacement preservation and temporary-draft cleanup. Nine tests pass.
+
 - [x] Add admin-only idea ticks that atomically create/remove linked Key events and hide accepted ideas publicly; verified real admin tick/untick, live calendar/list, visitor rejection, unsaved-row preservation and cleanup. Twelve tests pass.
 - [x] Make newly added Key events start folded, matching the confirmed preference; verified at the user's phone-sized viewport.
 

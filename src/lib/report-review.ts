@@ -35,6 +35,17 @@ export const DRAFT_MEDIA_BUCKET = "report-draft-media";
 /** Signed links for the Review tab expire after an hour (the page re-signs on refresh). */
 export const DRAFT_MEDIA_URL_TTL_SECONDS = 60 * 60;
 
+/** Some browsers supply an empty/generic MIME type for MOV files. */
+export function draftUploadMedia(file: { name: string; type: string }) {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const videoTypes: Record<string, string> = { mov: "video/quicktime", mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", ogv: "video/ogg" };
+  const imageTypes: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", avif: "image/avif" };
+  const contentType = videoTypes[ext] ?? imageTypes[ext] ?? file.type;
+  if (!contentType.startsWith("video/") && !contentType.startsWith("image/")) throw new Error("Choose a video or photo file");
+  const media_type = contentType.startsWith("video/") ? "video" : "image";
+  return { contentType, media_type, ext: ext || (media_type === "video" ? "mp4" : "jpg") };
+}
+
 /** Accepts an http(s) content link (adding https:// when missing); anything else returns null. */
 export function normalizeDraftLink(input: string | null | undefined): string | null {
   const raw = (input ?? "").trim();
