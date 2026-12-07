@@ -26,6 +26,7 @@ import { showsReportMetrics } from "@/lib/report-metrics-visibility";
 import { compareReportPosts, reportPostTime } from "@/lib/report-post-order";
 import { hasNewFollowers, newFollowersEnabled, orderByNewFollowers } from "@/lib/report-new-followers";
 import { hidesCreatorLabel } from "@/lib/report-creator-label";
+import { formatReportPostDate } from "@/lib/report-post-date";
 import { listeningEnabled } from "@/lib/campaign-listening";
 import { ReportListeningSection } from "@/components/reports/ReportListeningSection";
 import { ReportReviewSection } from "@/components/reports/ReportReviewSection";
@@ -932,6 +933,16 @@ function TotalStat({ label, value }: { label: string; value: string }) {
   );
 }
 
+function PostChannelDetails({ post, thumbnails }: { post: PublicPost; thumbnails: CalendarBrandChannels }) {
+  const date = formatReportPostDate(post.posted_at);
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+      <PostBrandIcons channels={post.brand_channels} thumbnails={thumbnails} />
+      {date && <time dateTime={post.posted_at ?? undefined} className="text-[11px] leading-tight whitespace-nowrap text-muted-foreground">{date}</time>}
+    </div>
+  );
+}
+
 function SimplePostCard({ post, creator, showNewFollowers = false, hideCreatorLabel = false, brandThumbnails }: { post: PublicPost; creator: PublicCreator; showNewFollowers?: boolean; hideCreatorLabel?: boolean; brandThumbnails?: CalendarBrandChannels }) {
   const Icon = PLATFORM_ICON[post.platform] ?? Instagram;
   const media = (
@@ -976,7 +987,7 @@ function SimplePostCard({ post, creator, showNewFollowers = false, hideCreatorLa
         )}
         <div className="min-w-0">
           {!hideCreatorLabel && <p className="truncate font-display text-sm leading-tight">{creator.name}</p>}
-          {brandThumbnails && <div className="mt-1"><PostBrandIcons channels={post.brand_channels} thumbnails={brandThumbnails} /></div>}
+          {brandThumbnails && <PostChannelDetails post={post} thumbnails={brandThumbnails} />}
           {!hideCreatorLabel && creator.handle && (
             <p className="truncate text-[11px] text-muted-foreground">{creator.handle}</p>
           )}
@@ -1077,7 +1088,7 @@ function PostCard({ post, creator, hideCategory, brandThumbnails }: { post: Publ
                   {creator.category}
                 </span>
               )}
-              {brandThumbnails && <div className="mt-1"><PostBrandIcons channels={post.brand_channels} thumbnails={brandThumbnails} /></div>}
+              {brandThumbnails && <PostChannelDetails post={post} thumbnails={brandThumbnails} />}
             </div>
           </div>
           <div
