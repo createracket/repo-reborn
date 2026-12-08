@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Add per-draft admin notes with independent Save and distinct heading-free live Review display; verify persistence and caption independence.
+
 - [x] Add Hold as an alternative to Approve on draft Review cards; verified signed-out Hold persistence, admin status, approval/hold replacement, Undo hold and mobile layout. Twelve tests pass.
 - [ ] Restore full access parameters for two accidentally affected Chats Dropbox drafts (phone-filmefffect-5.MOV and phone-filmefffect-4-30s.mov); rows and known file addresses restored, blocked on original full links from the user. Three empty test rows removed.
 

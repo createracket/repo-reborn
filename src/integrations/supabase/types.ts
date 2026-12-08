@@ -2137,6 +2137,7 @@ export type Database = {
           media_path: string | null
           media_type: string
           media_url: string | null
+          notes: string
           platform: string | null
           platforms: string[]
           position: number
@@ -2160,6 +2161,7 @@ export type Database = {
           media_path?: string | null
           media_type?: string
           media_url?: string | null
+          notes?: string
           platform?: string | null
           platforms?: string[]
           position?: number
@@ -2182,6 +2184,7 @@ export type Database = {
           media_path?: string | null
           media_type?: string
           media_url?: string | null
+          notes?: string
           platform?: string | null
           platforms?: string[]
           position?: number

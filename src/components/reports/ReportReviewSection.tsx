@@ -105,6 +105,11 @@ function DraftCard({ draft, event, onChanged, hideCaptionHeading = false }: { dr
             <p className="mt-1 whitespace-pre-wrap break-words text-sm">{draft.caption}</p>
           </div>
         )) : null}
+        {draft.notes?.trim() && (
+          <p aria-label="Draft notes" className="whitespace-pre-wrap break-words rounded-r-md border-l-2 border-purple bg-muted/50 px-3 py-2 text-sm italic text-muted-foreground">
+            {draft.notes}
+          </p>
+        )}
         {approved && (
           <p className="flex items-center gap-1.5 text-sm font-medium text-lime-soft">
             <CheckCircle2 className="size-4" /> Approved{draft.approved_by_name ? ` by ${draft.approved_by_name}` : ""}{draft.approved_at ? ` · ${new Date(draft.approved_at).toLocaleDateString("en-AU")}` : ""}

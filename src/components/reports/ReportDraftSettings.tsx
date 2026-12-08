@@ -14,7 +14,7 @@ import { calendarEventKey, findCalendarEvent, normalizeDraftLink, sortDraftsForR
 type CalEvent = { date?: string | null; time?: string | null; label?: string | null; platforms?: string[] | null };
 type Comment = { id: string; author_name: string | null; body: string; created_at: string; resolved: boolean };
 type Draft = {
-  id: string; calendar_event_key: string | null; media_url: string | null; media_path: string | null; thumbnail_path: string | null; link_url: string | null; platforms: string[] | null; media_type: string; caption: string; hide_banner: boolean; archived: boolean;
+  id: string; calendar_event_key: string | null; media_url: string | null; media_path: string | null; thumbnail_path: string | null; link_url: string | null; platforms: string[] | null; media_type: string; caption: string; notes: string; hide_banner: boolean; archived: boolean;
   published: boolean; approval_status: string; approved_at: string | null; approved_by_name: string | null; position: number;
   report_draft_comments: Comment[];
 };
@@ -32,9 +32,9 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
   // Admin-only previews of privately stored uploads (path -> short-lived link).
   const [previews, setPreviews] = useState<Record<string, string>>({});
   // Unsaved text edits per draft, kept until the admin saves.
-  const [edits, setEdits] = useState<Record<string, { caption?: string; link?: string }>>({});
-  const setEdit = (id: string, patch: { caption?: string; link?: string }) => setEdits((e) => ({ ...e, [id]: { ...e[id], ...patch } }));
-  const clearEdit = (id: string, key: "caption" | "link") => setEdits((e) => { const n = { ...e[id] }; delete n[key]; return { ...e, [id]: n }; });
+  const [edits, setEdits] = useState<Record<string, { caption?: string; notes?: string; link?: string }>>({});
+  const setEdit = (id: string, patch: { caption?: string; notes?: string; link?: string }) => setEdits((e) => ({ ...e, [id]: { ...e[id], ...patch } }));
+  const clearEdit = (id: string, key: "caption" | "notes" | "link") => setEdits((e) => { const n = { ...e[id] }; delete n[key]; return { ...e, [id]: n }; });
   const hasUnsaved = Object.values(edits).some((e) => e && Object.keys(e).length > 0);
   useEffect(() => {
     if (!hasUnsaved) return;
@@ -54,11 +54,16 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
     if (next === (d.link_url ?? null)) return clearEdit(d.id, "link");
     if (await update(d.id, { link_url: next }, next ? "Link saved" : "Link removed")) clearEdit(d.id, "link");
   }
+  async function saveNotes(d: Draft) {
+    const v = edits[d.id]?.notes;
+    if (v === undefined || v === d.notes) return clearEdit(d.id, "notes");
+    if (await update(d.id, { notes: v }, "Notes saved")) clearEdit(d.id, "notes");
+  }
 
   async function load() {
     const { data, error } = await sb
       .from("report_draft_posts")
-      .select("id, calendar_event_key, media_url, media_path, thumbnail_path, link_url, platforms, media_type, caption, hide_banner, archived, published, approval_status, approved_at, approved_by_name, position, report_draft_comments(id, author_name, body, created_at, resolved)")
+      .select("id, calendar_event_key, media_url, media_path, thumbnail_path, link_url, platforms, media_type, caption, notes, hide_banner, archived, published, approval_status, approved_at, approved_by_name, position, report_draft_comments(id, author_name, body, created_at, resolved)")
       .eq("report_id", reportId)
       .order("position").order("created_at");
     if (error) toast.error("Could not load drafts");
@@ -266,6 +271,7 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
                   <div className="space-y-1">
                     <Label className="text-xs">Draft caption</Label>
                     <Textarea
+                      aria-label="Draft caption"
                       value={edits[d.id]?.caption ?? d.caption}
                       onChange={(e) => setEdit(d.id, { caption: e.target.value })}
                     />
@@ -273,6 +279,21 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
                       {edits[d.id]?.caption !== undefined && <span className="text-xs text-muted-foreground">Unsaved changes</span>}
                       <Button type="button" variant="purple" size="sm" disabled={busy === d.id || edits[d.id]?.caption === undefined} onClick={() => saveCaption(d)}>
                         <Save className="size-4" /> {edits[d.id]?.caption === undefined ? "Saved" : "Save caption"}
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Textarea
+                      aria-label="Draft notes"
+                      placeholder="Notes…"
+                      className="border-l-2 border-l-purple bg-muted/50 italic"
+                      value={edits[d.id]?.notes ?? d.notes ?? ""}
+                      onChange={(e) => setEdit(d.id, { notes: e.target.value })}
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      {edits[d.id]?.notes !== undefined && <span className="text-xs text-muted-foreground">Unsaved changes</span>}
+                      <Button type="button" variant="purple" size="sm" disabled={busy === d.id || edits[d.id]?.notes === undefined} onClick={() => saveNotes(d)}>
+                        <Save className="size-4" /> {edits[d.id]?.notes === undefined ? "Saved" : "Save notes"}
                       </Button>
                     </div>
                   </div>
