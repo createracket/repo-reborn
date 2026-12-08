@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Include saved draft uploads and edits in report Last updated; verified real signed-out Chats Review shows 8 Dec 2026, no runtime errors, and sixteen regression tests pass.
+
 - [x] Add per-draft admin notes with independent Save and distinct heading-free live Review display; verified admin save/reload, unchanged caption, signed-out light/dark/mobile display and clearing notes. Temporary draft and role removed; twelve review tests pass.
 
 - [x] Add Hold as an alternative to Approve on draft Review cards; verified signed-out Hold persistence, admin status, approval/hold replacement, Undo hold and mobile layout. Twelve tests pass.

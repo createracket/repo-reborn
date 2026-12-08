@@ -58,6 +58,12 @@ export const getReviewDrafts = createServerFn({ method: "POST" })
     const { data: rows, error } = await supabaseAdmin.rpc("get_report_review_drafts", { _slug: data.slug });
     if (error) throw new Error("Drafts could not be loaded");
     const drafts = ((rows as unknown) as ReviewDraftRow[]) ?? [];
+    // Read timestamps only for IDs already authorized by the public review RPC.
+    const { data: updateRows, error: updateError } = drafts.length
+      ? await supabaseAdmin.from("report_draft_posts").select("id, updated_at, created_at").in("id", drafts.map((d) => d.id))
+      : { data: [], error: null };
+    if (updateError) throw new Error("Draft update dates could not be loaded");
+    const updates = new Map((updateRows ?? []).map((row) => [row.id, row]));
     const paths = drafts.flatMap((d) => [d.media_path, d.thumbnail_path]).filter((p): p is string => !!p);
     const signed = new Map<string, string>();
     if (paths.length) {
@@ -66,6 +72,8 @@ export const getReviewDrafts = createServerFn({ method: "POST" })
     }
     return drafts.map(({ media_path, thumbnail_path, ...d }) => ({
       ...d,
+      updated_at: updates.get(d.id)?.updated_at ?? null,
+      created_at: updates.get(d.id)?.created_at ?? null,
       thumbnail_url: thumbnail_path ? signed.get(thumbnail_path) ?? null : null,
       link_url: d.link_url ?? null,
       media_url: media_path ? signed.get(media_path) ?? null : d.media_url,

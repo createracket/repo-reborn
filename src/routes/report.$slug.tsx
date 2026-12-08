@@ -23,6 +23,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { getReviewDrafts } from "@/lib/report-review.functions";
 import { ReportCalendarSection } from "@/components/reports/ReportCalendarSection";
 import { showsReportMetrics } from "@/lib/report-metrics-visibility";
+import { latestReportUpdate } from "@/lib/report-last-updated";
 import { compareReportPosts, reportPostTime } from "@/lib/report-post-order";
 import { hasNewFollowers, newFollowersEnabled, orderByNewFollowers } from "@/lib/report-new-followers";
 import { hidesCreatorLabel } from "@/lib/report-creator-label";
@@ -31,7 +32,7 @@ import { formatReportPostDate } from "@/lib/report-post-date";
 import { listeningEnabled } from "@/lib/campaign-listening";
 import { ReportListeningSection } from "@/components/reports/ReportListeningSection";
 import { ReportReviewSection } from "@/components/reports/ReportReviewSection";
-import { reviewEnabled } from "@/lib/report-review";
+import { reviewEnabled, type ReviewDraft } from "@/lib/report-review";
 import { channelThumbnails, type CalendarBrandChannels } from "@/lib/report-calendar-channels";
 import { PostBrandIcons } from "@/components/reports/PostBrandChannels";
 import { calendarIdeaFeatureEnabled } from "@/lib/report-calendar-ideas";
@@ -164,6 +165,7 @@ function PublicReportPage() {
   const [report, setReport] = useState<PublicReport | null>(null);
   const [hasListening, setHasListening] = useState(false);
   const [hasReview, setHasReview] = useState(false);
+  const [reviewUpdateDates, setReviewUpdateDates] = useState<Pick<ReviewDraft, "updated_at" | "created_at">[]>([]);
   const [ideaSubmissionsOn, setIdeaSubmissionsOn] = useState(false);
   const loadReviewDrafts = useServerFn(getReviewDrafts);
   useEffect(() => {
@@ -172,7 +174,14 @@ function PublicReportPage() {
       supabase.rpc("get_campaign_report_listening", { _slug: slug }).then(({ data }) => { if (!cancelled) setHasListening((data ?? []).length > 0); });
     }
     if (reviewEnabled(slug)) {
-      loadReviewDrafts({ data: { slug } }).then((rows) => { if (!cancelled) setHasReview((rows ?? []).length > 0); }, () => {});
+      loadReviewDrafts({ data: { slug } }).then((rows) => {
+        if (cancelled) return;
+        setHasReview(rows.length > 0);
+        setReviewUpdateDates(rows.map(({ updated_at, created_at }) => ({ updated_at: updated_at ?? null, created_at: created_at ?? null })));
+      }, () => {});
+    } else {
+      setHasReview(false);
+      setReviewUpdateDates([]);
     }
     if (calendarIdeaFeatureEnabled(slug)) {
       supabase.rpc("calendar_idea_submissions_enabled", { _slug: slug }).then(({ data }) => { if (!cancelled) setIdeaSubmissionsOn(data === true); });
@@ -585,15 +594,7 @@ function PublicReportPage() {
   })();
 
 
-  const latestUpdate = (() => {
-    const dates: Date[] = [];
-    if (report.published_at) dates.push(new Date(report.published_at));
-    allPosts.forEach((p) => {
-      if (p.updated_at) dates.push(new Date(p.updated_at));
-    });
-    if (dates.length === 0) return null;
-    return new Date(Math.max(...dates.map((d) => d.getTime())));
-  })();
+  const latestUpdate = latestReportUpdate(report.published_at, allPosts, reviewUpdateDates);
 
   return (
     <div className="min-h-screen bg-background">
