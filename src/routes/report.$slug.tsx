@@ -36,6 +36,7 @@ import { reviewEnabled, type ReviewDraft } from "@/lib/report-review";
 import { channelThumbnails, type CalendarBrandChannels } from "@/lib/report-calendar-channels";
 import { PostBrandIcons } from "@/components/reports/PostBrandChannels";
 import { calendarIdeaFeatureEnabled } from "@/lib/report-calendar-ideas";
+import { computeReportEngagementPct, computeReportReach, hasRealReportReach, sumReportTotals, withoutReposts } from "@/lib/report-aggregate-metrics";
 
 // Posts load in batches of 18 so the first screen lands on full rows of six.
 const POSTS_PER_LOAD = 18;
@@ -522,74 +523,24 @@ function PublicReportPage() {
   const hasMorePosts = filteredPostCount > visibleCount;
 
 
-  // Negative values are "hidden/unavailable" sentinels from social scrapers
-  // (e.g. Instagram posts with like counts turned off) — never count them.
-  const num = (v: number | null | undefined) => (v == null || v < 0 ? 0 : v);
-  const sumTotals = (posts: PublicPost[]) =>
-    posts.reduce(
-      (acc, p) => ({
-        views: acc.views + num(p.views),
-        likes: acc.likes + num(p.likes),
-        comments: acc.comments + num(p.comments),
-        shares: acc.shares + num(p.shares),
-        saves: acc.saves + num(p.saves),
-        followers: acc.followers + num(p.followers),
-      }),
-      { views: 0, likes: 0, comments: 0, shares: 0, saves: 0, followers: 0 },
-    );
-
-  // Overall ER respects per-post engagement rates when they have been calculated.
-  // Posts with a saved engagement_rate_pct are weighted by their followers (or
-  // counted equally when followers are unknown); remaining posts fall back to the
-  // aggregate estimate so a partially-filled report still reads sensibly.
-  const computeEngagementPct = (posts: PublicPost[]) => {
-    const withEr = posts.filter(
-      (p) => p.engagement_rate_pct != null && (p.engagement_rate_pct as number) >= 0,
-    );
-    if (withEr.length > 0) {
-      const useFollowers = withEr.some((p) => num(p.followers) > 0);
-      let weightSum = 0;
-      let weighted = 0;
-      withEr.forEach((p) => {
-        const w = useFollowers ? num(p.followers) : 1;
-        if (w <= 0) return;
-        weightSum += w;
-        weighted += w * (p.engagement_rate_pct as number);
-      });
-      if (weightSum > 0) return weighted / weightSum;
-    }
-    const acc = sumTotals(posts);
-    const engagement = acc.likes + acc.comments + acc.shares + acc.saves;
-    return acc.followers > 0 ? (engagement / acc.followers) * 0.4 * 100 : null;
-  };
-
-  // Reach is summed post by post: use the entered Reach % when present,
-  // otherwise fall back to the 80%-of-views estimate.
-  const computeReach = (posts: PublicPost[]) =>
-    Math.round(
-      posts.reduce(
-        (acc, p) =>
-          acc + num(p.views) * ((p.reach_pct != null && p.reach_pct >= 0 ? p.reach_pct : 80) / 100),
-        0,
-      ),
-    );
-  const hasRealReach = (posts: PublicPost[]) =>
-    posts.some((p) => p.reach_pct != null && p.reach_pct >= 0);
-
-  const totals = sumTotals(allPosts);
-  const estEngagementPct = computeEngagementPct(allPosts);
-  const totalReach = computeReach(allPosts);
+  // Native repost metrics include the original post's results, so keep them out
+  // of performance and post-count totals while leaving their cards visible.
+  const aggregatePosts = withoutReposts(allPosts);
+  const totals = sumReportTotals(aggregatePosts);
+  const estEngagementPct = computeReportEngagementPct(aggregatePosts);
+  const totalReach = computeReportReach(aggregatePosts);
 
   const monthTotals = (() => {
     const posts = filteredCreators.flatMap((c) => c.posts);
-    const acc = sumTotals(posts);
-    const engagementPct = computeEngagementPct(posts);
+    const aggregateMonthPosts = withoutReposts(posts);
+    const acc = sumReportTotals(aggregateMonthPosts);
+    const engagementPct = computeReportEngagementPct(aggregateMonthPosts);
     return {
       ...acc,
       engagementPct,
-      reach: computeReach(posts),
-      hasRealReach: hasRealReach(posts),
-      posts: posts.length,
+      reach: computeReportReach(aggregateMonthPosts),
+      hasRealReach: hasRealReportReach(aggregateMonthPosts),
+      posts: aggregateMonthPosts.length,
       creators: filteredCreators.length,
     };
   })();
@@ -659,7 +610,7 @@ function PublicReportPage() {
             }`}
           >
             <TotalStat label="Total views" value={formatCount(totals.views)} />
-            <TotalStat label={hasRealReach(allPosts) ? "Reach" : "Est. reach"} value={formatCount(totalReach)} />
+            <TotalStat label={hasRealReportReach(aggregatePosts) ? "Reach" : "Est. reach"} value={formatCount(totalReach)} />
             <TotalStat
               label="Est. engagement"
               value={estEngagementPct != null ? `${estEngagementPct.toFixed(2)}%` : "—"}
@@ -667,7 +618,7 @@ function PublicReportPage() {
             {!report.hide_creator_count && (
               <TotalStat label="Total creators" value={String(scopedCreators.length)} />
             )}
-            <TotalStat label="Live posts" value={String(allPosts.length)} />
+            <TotalStat label="Live posts" value={String(aggregatePosts.length)} />
           </div>
         )}
 
