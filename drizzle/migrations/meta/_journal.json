@@ -351,6 +351,13 @@
       "when": 1796861606370,
       "tag": "0049_jungle_idea_channels",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796870800439,
+      "tag": "0050_enable_xavier_rudd_review_and_insights",
+      "breakpoints": true
     }
   ]
 }

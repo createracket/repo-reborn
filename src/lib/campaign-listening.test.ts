@@ -10,6 +10,9 @@ test("Listening is enabled for Stand Atlantic", () => {
 test("Listening is enabled for Jungle", () => {
   assert.equal(listeningEnabled("jungle"), true);
 });
+test("Insights is enabled for Xavier Rudd", () => {
+  assert.equal(listeningEnabled("xavier-rudd"), true);
+});
 test("Listening is not enabled for other reports", () => {
   assert.equal(listeningEnabled("tixel-socials"), false);
 });

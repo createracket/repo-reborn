@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export function listeningEnabled(slug: string) { return slug === "chats-socials" || slug === "stat-socials" || slug === "jungle"; }
+export function listeningEnabled(slug: string) { return slug === "chats-socials" || slug === "stat-socials" || slug === "jungle" || slug === "xavier-rudd"; }
 export const listeningDisclaimerSchema = z.string().trim();
 export function isListeningContentUrl(value: string): boolean {
   try {

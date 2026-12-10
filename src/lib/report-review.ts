@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** The Review (draft approval) tab is only on selected reports for now. */
-const REVIEW_REPORTS = new Set(["chats-socials", "tixel-brand-ads", "jungle"]);
+const REVIEW_REPORTS = new Set(["chats-socials", "tixel-brand-ads", "jungle", "xavier-rudd"]);
 export function reviewEnabled(slug: string) {
   return REVIEW_REPORTS.has(slug);
 }

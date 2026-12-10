@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Enable Xavier Rudd Draft Content/client Review and admin-selected Insights with matching public access rules; 22 tests pass, signed-in editor offers Add draft and Xavier Rudd scan selection, signed-out report loads without runtime errors. No client content or selections changed.
+
 - [x] Add Jungle-only channel choices to client content ideas; retain selections in saved ideas, calendar entries and admin acceptance, matching existing square icons. Eighteen tests pass; signed-out submission/reload and desktop/mobile icons verified. Temporary idea/task removed.
 
 - [x] Enable Jungle Draft Content and public Review using existing private uploads, calendar links, notes and review decisions; twelve tests pass, admin upload/notes survive reload and signed-out approval persists. Temporary draft/video removed.
