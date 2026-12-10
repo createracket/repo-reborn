@@ -446,6 +446,7 @@ export type Database = {
           author_name: string | null
           body: string
           category: string
+          channels: string[]
           created_at: string
           id: string
           report_id: string
@@ -458,6 +459,7 @@ export type Database = {
           author_name?: string | null
           body: string
           category: string
+          channels?: string[]
           created_at?: string
           id?: string
           report_id: string
@@ -469,6 +471,7 @@ export type Database = {
           author_name?: string | null
           body?: string
           category?: string
+          channels?: string[]
           created_at?: string
           id?: string
           report_id?: string
@@ -3502,6 +3505,19 @@ export type Database = {
           author_name: string
           body: string
           category: string
+          created_at: string
+          id: string
+          target_date: string
+          target_month: string
+        }[]
+      }
+      get_calendar_idea_submissions_with_channels: {
+        Args: { _slug: string }
+        Returns: {
+          author_name: string
+          body: string
+          category: string
+          channels: string[]
           created_at: string
           id: string
           target_date: string
