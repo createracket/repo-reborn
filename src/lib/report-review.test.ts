@@ -27,9 +27,10 @@ test("Photos remain images and unrelated files cannot become draft media", () =>
   assert.throws(() => draftUploadMedia({ name: "notes.pdf", type: "application/pdf" }));
 });
 
-test("Review tab is only on the Chats and Tixel brand ads reports", () => {
+test("Review tab is only on the selected Chats, Tixel brand ads and Jungle reports", () => {
   assert.equal(reviewEnabled("chats-socials"), true);
   assert.equal(reviewEnabled("tixel-brand-ads"), true);
+  assert.equal(reviewEnabled("jungle"), true);
   assert.equal(reviewEnabled("tixel-report"), false);
   assert.equal(reviewEnabled("stat-socials"), false);
 });

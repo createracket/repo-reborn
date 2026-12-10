@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Enable Jungle Draft Content and public Review using existing private uploads, calendar links, notes and review decisions; twelve tests pass, admin upload/notes survive reload and signed-out approval persists. Temporary draft/video removed.
+
 - [x] Exclude Repost posts from overall/monthly views, reach, engagement and Live/Month post counts while retaining their cards and individual metrics; ten tests pass and signed-out mixed/repost-only browser checks show exact totals with no runtime errors. Temporary report removed.
 
 - [x] Add an all-report Repost post switch and live-card banner; verified builder save/reload and signed-out detailed/simple/mobile cards. Temporary report, post, creator and admin role removed; no runtime errors.
