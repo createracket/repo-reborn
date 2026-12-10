@@ -5,7 +5,7 @@ import { CheckCircle2, ChevronDown, ExternalLink, MessageSquare, PauseCircle } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { findCalendarEvent, draftDisplayTags, sortDraftsForReview, type ReviewDraft } from "@/lib/report-review";
+import { findCalendarEvent, draftDisplayTags, draftContentLabel, sortDraftsForReview, type ReviewDraft } from "@/lib/report-review";
 import { submitDraftComment, setDraftApproval, getReviewDrafts } from "@/lib/report-review.functions";
 
 type Draft = ReviewDraft;
@@ -45,6 +45,7 @@ function DraftCard({ draft, event, onChanged, hideCaptionHeading = false }: { dr
   const [busy, setBusy] = useState(false);
   const tags = draftDisplayTags(draft.platforms, event?.platforms, draft.platform);
   const approved = draft.approval_status === "approved";
+  const contentLabel = draftContentLabel(draft.content_label);
   const held = draft.approval_status === "hold";
   const unresolvedComments = draft.comments.filter((c) => !c.resolved);
   const resolvedComments = draft.comments.filter((c) => c.resolved);
@@ -80,10 +81,10 @@ function DraftCard({ draft, event, onChanged, hideCaptionHeading = false }: { dr
           : <img src={draft.media_url} alt={draft.caption.slice(0, 80) || "Draft content"} loading="lazy" className="h-full w-full object-cover" />)}
         {!draft.media_url && draft.link_url && (
           <a href={draft.link_url} target="_blank" rel="noopener noreferrer" className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center text-sm font-medium text-purple-soft hover:underline">
-            <ExternalLink className="size-6" /> Open draft content
+            <ExternalLink className="size-6" /> Open {contentLabel.toLowerCase()} content
           </a>
         )}
-        {!draft.hide_banner && <div className="absolute inset-x-0 bottom-0 rounded-b-xl bg-muted-foreground/50 py-1 text-center text-xs font-semibold uppercase tracking-wider text-background">Draft</div>}
+        {!draft.hide_banner && <div className="absolute inset-x-0 bottom-0 rounded-b-xl bg-muted-foreground/50 py-1 text-center text-xs font-semibold uppercase tracking-wider text-background">{contentLabel}</div>}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2 px-3 pb-3">
         {tags.length > 0 && (
@@ -94,7 +95,7 @@ function DraftCard({ draft, event, onChanged, hideCaptionHeading = false }: { dr
         {(event?.label || when) && <p className="text-xs text-muted-foreground">{[event?.label, when].filter(Boolean).join(" · ")}</p>}
         {draft.link_url && (
           <Button asChild variant="purple" size="sm" className="h-6 self-start gap-1 rounded-full px-2.5 text-[11px]">
-            <a href={draft.link_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-3" /> {hideCaptionHeading && !draft.hide_banner ? "Draft" : "Content"}</a>
+            <a href={draft.link_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-3" /> {hideCaptionHeading && !draft.hide_banner ? contentLabel : "Content"}</a>
           </Button>
         )}
         {draft.caption?.trim() ? (hideCaptionHeading ? (

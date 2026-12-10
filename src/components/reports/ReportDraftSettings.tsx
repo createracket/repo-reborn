@@ -9,13 +9,13 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { calendarEventKey, findCalendarEvent, normalizeDraftLink, sortDraftsForReview, draftUploadMedia, DRAFT_MEDIA_BUCKET, DRAFT_MEDIA_URL_TTL_SECONDS } from "@/lib/report-review";
+import { calendarEventKey, findCalendarEvent, normalizeDraftLink, sortDraftsForReview, draftUploadMedia, draftContentLabel, type DraftContentLabel, DRAFT_MEDIA_BUCKET, DRAFT_MEDIA_URL_TTL_SECONDS } from "@/lib/report-review";
 
 type CalEvent = { date?: string | null; time?: string | null; label?: string | null; platforms?: string[] | null };
 type Comment = { id: string; author_name: string | null; body: string; created_at: string; resolved: boolean };
 type Draft = {
   id: string; calendar_event_key: string | null; media_url: string | null; media_path: string | null; thumbnail_path: string | null; link_url: string | null; platforms: string[] | null; media_type: string; caption: string; notes: string; hide_banner: boolean; archived: boolean;
-  published: boolean; approval_status: string; approved_at: string | null; approved_by_name: string | null; position: number;
+  content_label: DraftContentLabel; published: boolean; approval_status: string; approved_at: string | null; approved_by_name: string | null; position: number;
   report_draft_comments: Comment[];
 };
 
@@ -63,7 +63,7 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
   async function load() {
     const { data, error } = await sb
       .from("report_draft_posts")
-      .select("id, calendar_event_key, media_url, media_path, thumbnail_path, link_url, platforms, media_type, caption, notes, hide_banner, archived, published, approval_status, approved_at, approved_by_name, position, report_draft_comments(id, author_name, body, created_at, resolved)")
+      .select("id, calendar_event_key, media_url, media_path, thumbnail_path, link_url, platforms, media_type, caption, notes, content_label, hide_banner, archived, published, approval_status, approved_at, approved_by_name, position, report_draft_comments(id, author_name, body, created_at, resolved)")
       .eq("report_id", reportId)
       .order("position").order("created_at");
     if (error) toast.error("Could not load drafts");
@@ -204,14 +204,23 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{statusLabel(d.approval_status)}{d.approved_by_name ? ` · ${d.approved_by_name}` : ""}</span>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div role="group" aria-label="Content label" className="flex items-center gap-1">
+                        {(["draft", "example"] as const).map((value) => (
+                          <Button key={value} type="button" size="sm" variant={d.content_label === value ? "purple" : "outline"}
+                            aria-pressed={d.content_label === value} disabled={busy === d.id}
+                            onClick={() => update(d.id, { content_label: value }, `${draftContentLabel(value)} label saved`)}>
+                            {draftContentLabel(value)}
+                          </Button>
+                        ))}
+                      </div>
                       <Label className="flex items-center gap-2 text-sm">
                         <Switch checked={d.published} onCheckedChange={(c) => update(d.id, { published: c }, c ? "Showing on Review tab" : "Hidden from Review tab")} />
                         Show on Review tab
                       </Label>
                       <Label className="flex items-center gap-2 text-sm">
-                        <Switch checked={!d.hide_banner} onCheckedChange={(c) => update(d.id, { hide_banner: !c }, c ? "Draft banner shown" : "Draft banner hidden")} />
-                        Draft banner
+                        <Switch checked={!d.hide_banner} disabled={busy === d.id} onCheckedChange={(c) => update(d.id, { hide_banner: !c }, c ? "Banner shown" : "Banner hidden")} />
+                        {draftContentLabel(d.content_label)} banner
                       </Label>
                       <Button type="button" variant="ghost" size="icon" aria-label={d.archived ? "Restore draft" : "Archive draft"} title={d.archived ? "Restore" : "Archive"} onClick={() => update(d.id, { archived: !d.archived }, d.archived ? "Draft restored" : "Draft archived — hidden from Review tab")}>{d.archived ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}</Button>
                       <Button type="button" variant="ghost" size="icon" aria-label="Delete draft" onClick={() => remove(d.id)}><Trash2 className="size-4" /></Button>

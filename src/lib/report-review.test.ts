@@ -1,6 +1,18 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, reviewApproveSchema, draftDecisionPatch, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview, draftUploadMedia } from "./report-review";
+import { reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, reviewApproveSchema, draftDecisionPatch, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview, draftUploadMedia, draftContentLabelSchema } from "./report-review";
+
+test("Content labels accept draft and example only", () => {
+  assert.equal(draftContentLabelSchema.parse("draft"), "draft");
+  assert.equal(draftContentLabelSchema.parse("example"), "example");
+  assert.equal(draftContentLabelSchema.safeParse("approved").success, false);
+});
+test("Examples do not take priority over Draft-tagged content or change approval", () => {
+  const example = { id: "example", content_label: "example", hide_banner: false, approval_status: "approved" };
+  const draft = { id: "draft", content_label: "draft", hide_banner: false, approval_status: "pending" };
+  assert.deepEqual(sortDraftsForReview([example, draft]).map((d) => d.id), ["draft", "example"]);
+  assert.equal(example.approval_status, "approved");
+});
 
 test("Hold explicitly marks content as not approved and clears approval details", () => {
   const decision = reviewApproveSchema.parse({ draftId: "00000000-0000-4000-8000-000000000000", approved: false, held: true });

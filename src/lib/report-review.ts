@@ -71,21 +71,26 @@ export function normalizeDraftLink(input: string | null | undefined): string | n
 }
 
 export type ReviewDraftComment = { id: string; author_name: string | null; body: string; created_at: string; resolved?: boolean };
+export type DraftContentLabel = "draft" | "example";
+export const draftContentLabelSchema = z.enum(["draft", "example"]);
+export function draftContentLabel(value: string | null | undefined): "Draft" | "Example" {
+  return value === "example" ? "Example" : "Draft";
+}
 export type ReviewDraft = {
   updated_at?: string | null; created_at?: string | null;
   id: string; calendar_event_key: string | null; platform: string | null; media_url: string | null; media_type: string; thumbnail_url?: string | null;
-  link_url: string | null; platforms?: string[] | null; caption: string; notes?: string; hide_banner?: boolean; approval_status: string; approved_at: string | null; approved_by_name: string | null;
+  link_url: string | null; platforms?: string[] | null; caption: string; notes?: string; content_label?: DraftContentLabel; hide_banner?: boolean; approval_status: string; approved_at: string | null; approved_by_name: string | null;
   comments: ReviewDraftComment[];
 };
 
-type DraftOrderInput = { hide_banner?: boolean | null; approval_status?: string | null };
+type DraftOrderInput = { content_label?: string | null; hide_banner?: boolean | null; approval_status?: string | null };
 
 /**
  * Review-list rank: entries still showing the Draft tag come first, then approved
  * ones that still show it, then anything without the tag. Ties keep their saved order.
  */
 export function draftReviewRank(d: DraftOrderInput): number {
-  const showsTag = !d.hide_banner;
+  const showsTag = !d.hide_banner && d.content_label !== "example";
   const approved = d.approval_status === "approved";
   if (showsTag && !approved) return 0;
   if (showsTag && approved) return 1;

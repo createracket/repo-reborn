@@ -2136,6 +2136,7 @@ export type Database = {
           archived: boolean
           calendar_event_key: string | null
           caption: string
+          content_label: string
           created_at: string
           hide_banner: boolean
           id: string
@@ -2160,6 +2161,7 @@ export type Database = {
           archived?: boolean
           calendar_event_key?: string | null
           caption?: string
+          content_label?: string
           created_at?: string
           hide_banner?: boolean
           id?: string
@@ -2183,6 +2185,7 @@ export type Database = {
           archived?: boolean
           calendar_event_key?: string | null
           caption?: string
+          content_label?: string
           created_at?: string
           hide_banner?: boolean
           id?: string
