@@ -7,6 +7,7 @@ import { reportCalendarPlatforms } from "@/lib/report-calendar-platforms";
 import { skipsLoneSundayWeek } from "@/lib/report-calendar-grid";
 import { REPORT_CALENDAR_TIMEZONE } from "@/lib/report-calendar-time";
 import { calendarIdeaCalendarEvents, type CalendarIdeaSubmission } from "@/lib/report-calendar-ideas";
+import { channelThumbnails, fillChannelThumbnails } from "@/lib/report-calendar-channels";
 import { ReportCalendarIdeas, ReportCalendarIdeaList } from "@/components/reports/ReportCalendarIdeas";
 import {
   RosterCalendar,
@@ -44,7 +45,7 @@ export function ReportCalendarSection({
   const snapRef = useRef<HTMLDivElement>(null);
   const snapMonth = month ?? initialMonth(creators);
   const allEvents = useMemo<CalendarEvent[]>(
-    () => [...events, ...calendarIdeaCalendarEvents(ideas)],
+    () => fillChannelThumbnails([...events, ...calendarIdeaCalendarEvents(ideas)]),
     [events, ideas],
   );
 
@@ -99,7 +100,7 @@ export function ReportCalendarSection({
 
   return (
     <section className="mt-6">
-      <ReportCalendarIdeas slug={slug} enabled={ideaSubmissionsEnabled} refreshTick={refreshTick} onIdeasChange={setIdeas} />
+      <ReportCalendarIdeas slug={slug} enabled={ideaSubmissionsEnabled} refreshTick={refreshTick} onIdeasChange={setIdeas} channelIcons={channelThumbnails(events)} />
       <div className="mb-3 flex flex-wrap justify-end gap-2">
         <Button size="sm" variant="purple" onClick={exportCsv}>
           <Download className="mr-1.5 size-3.5" />
@@ -118,7 +119,7 @@ export function ReportCalendarSection({
         onPick={onPick}
         skipLoneSundayWeek={skipsLoneSundayWeek(slug)}
       />
-      <ReportCalendarIdeaList ideas={ideas} />
+      <ReportCalendarIdeaList ideas={ideas} channelIcons={channelThumbnails(events)} />
       <div aria-hidden style={{ position: "fixed", top: 0, left: -10000 }}>
         <div ref={snapRef}>
           <CalendarSnapshotContent title={title} month={snapMonth} creators={creators} events={allEvents} />

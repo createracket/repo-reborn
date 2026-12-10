@@ -50,7 +50,7 @@ export const getCalendarIdeaAdmin = createServerFn({ method: "POST" })
     await assertAdminJungleReport(sb, context.userId, data.reportId);
     const [settings, ideas] = await Promise.all([
       sb.from("campaign_report_idea_settings").select("accept_submissions").eq("report_id", data.reportId).maybeSingle(),
-      sb.from("campaign_report_idea_submissions").select("id, category, body, author_name, target_month, target_date, created_at, accepted").eq("report_id", data.reportId).order("created_at", { ascending: false }).limit(MAX_CALENDAR_IDEAS_PER_REPORT),
+      sb.from("campaign_report_idea_submissions").select("id, category, body, author_name, target_month, target_date, created_at, accepted, channels").eq("report_id", data.reportId).order("created_at", { ascending: false }).limit(MAX_CALENDAR_IDEAS_PER_REPORT),
     ]);
     if (settings.error || ideas.error) throw new Error("Could not load calendar ideas");
     return { enabled: settings.data?.accept_submissions === true, ideas: (ideas.data ?? []) as CalendarIdeaSubmission[] };
@@ -111,8 +111,9 @@ export const submitCalendarIdea = createServerFn({ method: "POST" })
         author_name: data.name || null,
         target_month: data.month || null,
         target_date: data.date || null,
+        channels: data.channels,
       })
-      .select("id, category, body, author_name, target_month, target_date, created_at")
+      .select("id, category, body, author_name, target_month, target_date, created_at, channels")
       .single();
     if (error || !inserted) throw new Error("Could not submit your idea");
     const idea = (inserted as unknown) as CalendarIdeaSubmission;

@@ -23,6 +23,24 @@ test("ideas kept in Key events leave the submitted ideas list", () => {
   assert.deepEqual(pending.map((idea) => idea.id), ["b", "c"]);
 });
 
+test("Jungle ideas allow either channel, both, or neither with both off by default", () => {
+  const base = { slug: "jungle", category: "event", body: "An in-store event" };
+  assert.deepEqual(calendarIdeaSubmissionSchema.parse(base).channels, []);
+  for (const channels of [["Jungle Merch"], ["Merch Jungle"], ["Jungle Merch", "Merch Jungle"]]) {
+    assert.deepEqual(calendarIdeaSubmissionSchema.parse({ ...base, channels }).channels, channels);
+  }
+  assert.equal(calendarIdeaSubmissionSchema.safeParse({ ...base, channels: ["other"] }).success, false);
+  assert.equal(calendarIdeaSubmissionSchema.safeParse({ ...base, channels: ["Jungle Merch", "Jungle Merch"] }).success, false);
+  assert.equal(calendarIdeaSubmissionSchema.safeParse({ ...base, slug: "chats-socials", channels: ["Jungle Merch"] }).success, false);
+});
+
+test("dated ideas carry both selected channels onto the calendar", () => {
+  const idea = calendarIdeaSubmissionSchema.parse({ slug: "jungle", category: "event", body: "Launch", date: "2026-12-15", channels: ["Jungle Merch", "Merch Jungle"] });
+  assert.deepEqual(calendarIdeaCalendarEvents([{ ...idea, target_date: idea.date }])[0]?.brand_channels, {
+    "Jungle Merch": { enabled: true }, "Merch Jungle": { enabled: true },
+  });
+});
+
 test("calendar idea submissions stay limited to selected reports", () => {
   assert.equal(calendarIdeaFeatureEnabled("jungle"), true);
   assert.equal(calendarIdeaFeatureEnabled("tixel-brand-ads"), false);

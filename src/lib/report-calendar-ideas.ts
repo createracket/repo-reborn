@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { JUNGLE_CHANNELS, type JungleChannel, type CalendarBrandChannels } from "./report-calendar-channels";
 
 export const CALENDAR_IDEA_CATEGORIES = [
   "event",
@@ -29,6 +30,7 @@ export type CalendarIdeaSubmission = {
   target_date: string | null;
   created_at: string;
   accepted?: boolean;
+  channels?: JungleChannel[];
 };
 
 /** Ideas kept in Key events leave the submitted-ideas list; un-ticked and missing flags stay pending. */
@@ -79,9 +81,16 @@ export const calendarIdeaSubmissionSchema = z.object({
   category: z.enum(CALENDAR_IDEA_CATEGORIES),
   month: optionalMonth,
   date: optionalDate,
+  channels: z.array(z.enum(JUNGLE_CHANNELS)).max(2).optional().default([]),
   // Honeypot: real visitors never see or complete this field.
   website: z.string().max(0).optional().default(""),
 }).superRefine((value, context) => {
+  if (value.slug !== "jungle" && value.channels.length) {
+    context.addIssue({ code: "custom", path: ["channels"], message: "Brand channels are only available on Jungle" });
+  }
+  if (new Set(value.channels).size !== value.channels.length) {
+    context.addIssue({ code: "custom", path: ["channels"], message: "Choose each channel once" });
+  }
   if (value.month && value.date) {
     context.addIssue({ code: "custom", path: ["date"], message: "Choose a month or a specific date, not both" });
   }
@@ -120,9 +129,13 @@ export function calendarIdeaCalendarTag(category?: CalendarIdeaCategory | null) 
 }
 
 /** Only exact-date submissions become calendar entries; month-only ideas remain in the ideas list. */
-export function calendarIdeaCalendarEvents(ideas: Array<Pick<CalendarIdeaSubmission, "body" | "category" | "target_date">>) {
+export function calendarIdeaBrandChannels(channels: JungleChannel[] = []): CalendarBrandChannels {
+  return Object.fromEntries(channels.map((name) => [name, { enabled: true }]));
+}
+
+export function calendarIdeaCalendarEvents(ideas: Array<Pick<CalendarIdeaSubmission, "body" | "category" | "target_date" | "channels">>) {
   return ideas.flatMap((idea) => idea.target_date
-    ? [{ date: idea.target_date, label: idea.body, idea_label: calendarIdeaCalendarTag(idea.category) }]
+    ? [{ date: idea.target_date, label: idea.body, idea_label: calendarIdeaCalendarTag(idea.category), ...(idea.channels?.length ? { brand_channels: calendarIdeaBrandChannels(idea.channels) } : {}) }]
     : []);
 }
 

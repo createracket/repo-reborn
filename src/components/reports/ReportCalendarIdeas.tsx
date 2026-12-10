@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { calendarBrandChannels, type JungleChannel, type CalendarBrandChannels } from "@/lib/report-calendar-channels";
 import {
   CALENDAR_IDEA_CATEGORIES,
   CALENDAR_IDEA_CATEGORY_LABELS,
@@ -25,11 +27,13 @@ export function ReportCalendarIdeas({
   enabled,
   refreshTick,
   onIdeasChange,
+  channelIcons,
 }: {
   slug: string;
   enabled: boolean;
   refreshTick: number;
   onIdeasChange: (ideas: CalendarIdeaSubmission[]) => void;
+  channelIcons: CalendarBrandChannels;
 }) {
   const [ideas, setIdeas] = useState<CalendarIdeaSubmission[]>([]);
   const [formOpen, setFormOpen] = useState(false);
@@ -41,6 +45,7 @@ export function ReportCalendarIdeas({
   const [date, setDate] = useState("");
   const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);
+  const [channels, setChannels] = useState<JungleChannel[]>([]);
   const submit = useServerFn(submitCalendarIdea);
 
   useEffect(() => {
@@ -49,7 +54,7 @@ export function ReportCalendarIdeas({
       setIdeas([]);
       return;
     }
-    supabase.rpc("get_calendar_idea_submissions", { _slug: slug }).then(({ data, error }) => {
+    supabase.rpc("get_calendar_idea_submissions_with_channels", { _slug: slug }).then(({ data, error }) => {
       if (!cancelled && !error) setIdeas(((data ?? []) as unknown) as CalendarIdeaSubmission[]);
     });
     return () => { cancelled = true; };
@@ -75,6 +80,7 @@ export function ReportCalendarIdeas({
           website,
           month: timing === "month" ? month : "",
           date: timing === "date" ? date : "",
+          channels,
         },
       });
       setIdeas((current) => [result.idea, ...current.filter((idea) => idea.id !== result.idea.id)]);
@@ -84,6 +90,7 @@ export function ReportCalendarIdeas({
       setTiming("none");
       setMonth("");
       setDate("");
+      setChannels([]);
       setFormOpen(false);
       toast.success(result.idea.target_date ? "Idea added to the calendar" : "Idea added");
     } catch (error) {
@@ -167,6 +174,15 @@ export function ReportCalendarIdeas({
               </div>
             )}
           </fieldset>
+          {slug === "jungle" && <fieldset>
+            <legend className="text-sm font-medium">Channels <span className="font-normal text-pink-ink/70">(optional)</span></legend>
+            <div className="mt-2 flex flex-wrap gap-5">
+              {calendarBrandChannels(slug).map((channel) => <label key={channel} className="flex items-center gap-2" title={channel}>
+                <Switch aria-label={channel} checked={channels.includes(channel)} onCheckedChange={(checked) => setChannels((current) => checked ? [...current, channel] : current.filter((name) => name !== channel))} />
+                {channelIcons[channel]?.thumbnail_url ? <img src={channelIcons[channel]?.thumbnail_url ?? ""} alt={channel} className="size-7 shrink-0 rounded object-cover" /> : <span className="text-sm">{channel}</span>}
+              </label>)}
+            </div>
+          </fieldset>}
           <fieldset>
             <legend className="text-sm font-medium">Idea type</legend>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -196,7 +212,7 @@ export function ReportCalendarIdeas({
 }
 
 /** Submitted ideas list — rendered below the content calendar so the calendar stays up top. */
-export function ReportCalendarIdeaList({ ideas }: { ideas: CalendarIdeaSubmission[] }) {
+export function ReportCalendarIdeaList({ ideas, channelIcons }: { ideas: CalendarIdeaSubmission[]; channelIcons: CalendarBrandChannels }) {
   if (ideas.length === 0) return null;
   return (
     <section aria-label="Latest content ideas" className="mt-6 rounded-2xl border border-border/60 bg-card dark:bg-calendar-surface p-4 sm:p-5">
@@ -209,6 +225,7 @@ export function ReportCalendarIdeaList({ ideas }: { ideas: CalendarIdeaSubmissio
               <div className="flex flex-wrap items-center gap-2">
                 <Badge className="bg-pink-accent text-pink-ink hover:bg-pink-accent">{calendarIdeaCategoryLabel(idea.category)}</Badge>
                 {timingLabel && <Badge variant="outline">{timingLabel}</Badge>}
+                {(idea.channels ?? []).map((channel) => channelIcons[channel]?.thumbnail_url ? <img key={channel} src={channelIcons[channel]?.thumbnail_url ?? ""} alt={channel} title={channel} className="size-5 shrink-0 rounded object-cover" /> : <Badge key={channel} variant="outline">{channel}</Badge>)}
                 <span className="text-xs text-muted-foreground">
                   {idea.author_name ? `${idea.author_name} · ` : ""}{new Date(idea.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}
                 </span>

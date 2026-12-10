@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add Jungle-only channel choices to client content ideas; retain selections in saved ideas, calendar entries and admin acceptance, matching existing square icons. Eighteen tests pass; signed-out submission/reload and desktop/mobile icons verified. Temporary idea/task removed.
+
 - [x] Enable Jungle Draft Content and public Review using existing private uploads, calendar links, notes and review decisions; twelve tests pass, admin upload/notes survive reload and signed-out approval persists. Temporary draft/video removed.
 
 - [x] Exclude Repost posts from overall/monthly views, reach, engagement and Live/Month post counts while retaining their cards and individual metrics; ten tests pass and signed-out mixed/repost-only browser checks show exact totals with no runtime errors. Temporary report removed.
