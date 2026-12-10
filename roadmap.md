@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add an all-report Repost post switch and live-card banner; verified builder save/reload and signed-out detailed/simple/mobile cards. Temporary report, post, creator and admin role removed; no runtime errors.
+
 - [x] Include saved draft uploads and edits in report Last updated; verified real signed-out Chats Review shows 8 Dec 2026, no runtime errors, and sixteen regression tests pass.
 
 - [x] Add per-draft admin notes with independent Save and distinct heading-free live Review display; verified admin save/reload, unchanged caption, signed-out light/dark/mobile display and clearing notes. Temporary draft and role removed; twelve review tests pass.

@@ -583,6 +583,7 @@ export type Database = {
           hashtags: string[]
           id: string
           interaction_pct: number | null
+          is_repost: boolean
           is_story: boolean
           is_trial: boolean
           likes: number | null
@@ -620,6 +621,7 @@ export type Database = {
           hashtags?: string[]
           id?: string
           interaction_pct?: number | null
+          is_repost?: boolean
           is_story?: boolean
           is_trial?: boolean
           likes?: number | null
@@ -656,6 +658,7 @@ export type Database = {
           hashtags?: string[]
           id?: string
           interaction_pct?: number | null
+          is_repost?: boolean
           is_story?: boolean
           is_trial?: boolean
           likes?: number | null

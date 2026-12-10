@@ -189,6 +189,7 @@ type Post = {
   extra_mention: boolean | null;
   is_trial?: boolean | null;
   is_story?: boolean | null;
+  is_repost?: boolean | null;
   brand_channels?: CalendarBrandChannels | null;
   new_followers?: number | null;
   age_restricted?: boolean;
@@ -1793,6 +1794,7 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
     extra_mention: !!post.extra_mention,
     is_trial: !!post.is_trial,
     is_story: !!post.is_story,
+    is_repost: !!post.is_repost,
     featured_comments: post.featured_comments ?? [],
   });
 
@@ -1819,8 +1821,9 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
       hashtags: (post.hashtags ?? []).join(" "),
       brand_tag: post.brand_tag ?? "",
       extra_mention: !!post.extra_mention,
-    is_trial: !!post.is_trial,
-    is_story: !!post.is_story,
+      is_trial: !!post.is_trial,
+      is_story: !!post.is_story,
+      is_repost: !!post.is_repost,
       featured_comments: post.featured_comments ?? [],
     });
   }, [post.id]);
@@ -2012,6 +2015,7 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
         extra_mention: form.extra_mention,
         is_trial: form.is_trial,
         is_story: form.is_story,
+        is_repost: form.is_repost,
         co_posters: coPosters,
         featured_comments: form.featured_comments,
       })
@@ -2224,6 +2228,10 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
           <label className="flex items-center gap-1.5" title="Shows a STORY banner on the live report">
             <Switch checked={form.is_story} onCheckedChange={(v) => set("is_story", v)} />
             <span>Story</span>
+          </label>
+          <label className="flex items-center gap-1.5" title="Shows a REPOST banner for a native Instagram or TikTok repost">
+            <Switch checked={form.is_repost} onCheckedChange={(v) => set("is_repost", v)} />
+            <span>Repost</span>
           </label>
           <span>
             {form.posted_at

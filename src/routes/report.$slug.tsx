@@ -94,6 +94,7 @@ type PublicPost = {
   extra_mention?: boolean | null;
   is_trial?: boolean | null;
   is_story?: boolean | null;
+  is_repost?: boolean | null;
   brand_channels?: CalendarBrandChannels | null;
   new_followers?: number | null;
   position: number;
@@ -959,10 +960,11 @@ function SimplePostCard({ post, creator, showNewFollowers = false, hideCreatorLa
   const media = (
     <div className="relative overflow-hidden rounded-xl bg-muted" style={{ aspectRatio: "9 / 16" }}>
       <PostThumb src={post.thumbnail_url} videoSrc={post.post_url} />
-      {(post.is_trial || post.is_story) && (
+      {(post.is_trial || post.is_story || post.is_repost) && (
         <div className="absolute -inset-x-px -bottom-px z-10 overflow-hidden rounded-b-xl">
           {post.is_story && <StoryBanner />}
           {post.is_trial && <TrialBanner />}
+          {post.is_repost && <RepostBanner />}
         </div>
       )}
 
@@ -1062,10 +1064,11 @@ function PostCard({ post, creator, hideCategory, brandThumbnails }: { post: Publ
 
   return (
     <Card className="overflow-hidden">
-      {(post.is_trial || post.is_story) && (
+      {(post.is_trial || post.is_story || post.is_repost) && (
         <div className="-mx-px -mt-px overflow-hidden rounded-t-[19px]">
           {post.is_trial && <TrialBanner />}
           {post.is_story && <StoryBanner />}
+          {post.is_repost && <RepostBanner />}
         </div>
       )}
       <CardContent className="grid gap-6 p-6 md:grid-cols-[minmax(0,280px)_1fr]">
@@ -1275,6 +1278,16 @@ function StoryBanner({ className = "" }: { className?: string }) {
       className={`bg-muted-foreground/50 py-1.5 text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-background backdrop-blur-sm ${className}`}
     >
       Story
+    </div>
+  );
+}
+
+function RepostBanner({ className = "" }: { className?: string }) {
+  return (
+    <div
+      className={`bg-muted-foreground/50 py-1.5 text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-background backdrop-blur-sm ${className}`}
+    >
+      Repost
     </div>
   );
 }
