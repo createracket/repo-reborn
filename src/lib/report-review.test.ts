@@ -1,11 +1,23 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, reviewApproveSchema, draftDecisionPatch, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview, draftUploadMedia, draftContentLabelSchema } from "./report-review";
+import { reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, reviewApproveSchema, draftDecisionPatch, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview, draftUploadMedia, draftContentLabelSchema, draftContentLabel } from "./report-review";
 
-test("Content labels accept draft and example only", () => {
+test("Content labels accept draft, example and redit only", () => {
   assert.equal(draftContentLabelSchema.parse("draft"), "draft");
   assert.equal(draftContentLabelSchema.parse("example"), "example");
+  assert.equal(draftContentLabelSchema.parse("redit"), "redit");
+  assert.equal(draftContentLabel("redit"), "Redit");
   assert.equal(draftContentLabelSchema.safeParse("approved").success, false);
+});
+test("Redit labels preserve decisions and do not take Draft sorting priority", () => {
+  const redit = { id: "redit", content_label: "redit", hide_banner: false, approval_status: "pending" };
+  const draft = { id: "draft", content_label: "draft", hide_banner: false, approval_status: "approved" };
+  assert.deepEqual(sortDraftsForReview([redit, draft]).map((d) => d.id), ["draft", "redit"]);
+  assert.equal(redit.approval_status, "pending");
+});
+test("YT Shorts is displayed independently of YT and linked calendar tags", () => {
+  assert.deepEqual(draftDisplayTags(["YT Shorts"], ["YT"]), ["YT Shorts"]);
+  assert.deepEqual(draftDisplayTags(["YT", "YT Shorts"], null), ["YT", "YT Shorts"]);
 });
 test("Examples do not take priority over Draft-tagged content or change approval", () => {
   const example = { id: "example", content_label: "example", hide_banner: false, approval_status: "approved" };

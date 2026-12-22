@@ -206,7 +206,7 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
                     <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{statusLabel(d.approval_status)}{d.approved_by_name ? ` · ${d.approved_by_name}` : ""}</span>
                     <div className="flex flex-wrap items-center gap-3">
                       <div role="group" aria-label="Content label" className="flex items-center gap-1">
-                        {(["draft", "example"] as const).map((value) => (
+                        {(["draft", "example", "redit"] as const).map((value) => (
                           <Button key={value} type="button" size="sm" variant={d.content_label === value ? "purple" : "outline"}
                             aria-pressed={d.content_label === value} disabled={busy === d.id}
                             onClick={() => update(d.id, { content_label: value }, `${draftContentLabel(value)} label saved`)}>
@@ -261,7 +261,7 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
                   <div className="space-y-1">
                     <Label className="text-xs">Platform tags{ev ? " (leave all off to use the calendar entry's tags)" : ""}</Label>
                     <div className="flex flex-wrap items-center gap-4">
-                      {[...reportCalendarPlatforms(), ...(slug === "tixel-brand-ads" ? ["Organic usage"] : [])].map((p) => {
+                      {[...reportCalendarPlatforms(), "YT Shorts", ...(slug === "tixel-brand-ads" ? ["Organic usage"] : [])].map((p) => {
                         const cur = d.platforms ?? [];
                         return (
                           <label key={p} className="flex items-center gap-1.5 text-xs font-medium">

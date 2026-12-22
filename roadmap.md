@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add per-video Redit label alongside Draft/Example and independent YT Shorts platform tags; 17 tests pass, admin choices survive reload and signed-out Review shows both on desktop/mobile. Temporary draft removed.
+
 - [x] Add per-video Draft/Example choice across report Draft Content; 15 tests pass, admin choice survives reload, signed-out desktop/mobile show the selected label, and switching back restores Draft without changing review decisions. Temporary entry and admin access removed.
 
 - [x] Enable Xavier Rudd Draft Content/client Review and admin-selected Insights with matching public access rules; 22 tests pass, signed-in editor offers Add draft and Xavier Rudd scan selection, signed-out report loads without runtime errors. No client content or selections changed.

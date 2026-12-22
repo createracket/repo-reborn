@@ -1,0 +1,2 @@
+ALTER TABLE public.report_draft_posts DROP CONSTRAINT report_draft_posts_content_label_check;
+ALTER TABLE public.report_draft_posts ADD CONSTRAINT report_draft_posts_content_label_check CHECK (content_label IN ('draft', 'example', 'redit'));

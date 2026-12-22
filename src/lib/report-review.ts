@@ -71,10 +71,10 @@ export function normalizeDraftLink(input: string | null | undefined): string | n
 }
 
 export type ReviewDraftComment = { id: string; author_name: string | null; body: string; created_at: string; resolved?: boolean };
-export type DraftContentLabel = "draft" | "example";
-export const draftContentLabelSchema = z.enum(["draft", "example"]);
-export function draftContentLabel(value: string | null | undefined): "Draft" | "Example" {
-  return value === "example" ? "Example" : "Draft";
+export type DraftContentLabel = "draft" | "example" | "redit";
+export const draftContentLabelSchema = z.enum(["draft", "example", "redit"]);
+export function draftContentLabel(value: string | null | undefined): "Draft" | "Example" | "Redit" {
+  return value === "redit" ? "Redit" : value === "example" ? "Example" : "Draft";
 }
 export type ReviewDraft = {
   updated_at?: string | null; created_at?: string | null;
@@ -90,7 +90,7 @@ type DraftOrderInput = { content_label?: string | null; hide_banner?: boolean | 
  * ones that still show it, then anything without the tag. Ties keep their saved order.
  */
 export function draftReviewRank(d: DraftOrderInput): number {
-  const showsTag = !d.hide_banner && d.content_label !== "example";
+  const showsTag = !d.hide_banner && (d.content_label == null || d.content_label === "draft");
   const approved = d.approval_status === "approved";
   if (showsTag && !approved) return 0;
   if (showsTag && approved) return 1;
