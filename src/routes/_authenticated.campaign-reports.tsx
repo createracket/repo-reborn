@@ -2271,13 +2271,24 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
         </div>
       </div>
       {brandThumbnails && <PostBrandChannels postId={post.id} channels={post.brand_channels} thumbnails={brandThumbnails} />}
-      <StatsRequestPanel
-        postId={post.id}
-        creatorId={post.creator_id}
-        creatorName={creatorName}
-        followers={post.followers}
-        onApplied={onChanged}
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <StatsRequestPanel
+          postId={post.id}
+          creatorId={post.creator_id}
+          creatorName={creatorName}
+          followers={post.followers}
+          onApplied={onChanged}
+        />
+        <Button size="sm" variant="outline" title="(views + likes + comments) ÷ followers" onClick={() => applyEr(erByViews, "views")}>
+          ER by views
+        </Button>
+        <Button size="sm" variant="outline" title="(likes + comments + shares + saves) ÷ followers" onClick={() => applyEr(erByInteractions, "interactions")}>
+          ER by interactions
+        </Button>
+        <Button size="sm" variant="outline" title="(likes + comments) ÷ followers" onClick={() => applyEr(erByNonVideo, "likes-comments")}>
+          ER by likes &amp; comments
+        </Button>
+      </div>
       <AdCodeRequestPanel postId={post.id} creatorId={post.creator_id} creatorName={creatorName} platform={post.platform} postUrl={post.post_url} postedAt={post.posted_at} />
       <CreatorConnectPanel postId={post.id} creatorId={post.creator_id} platform={post.platform} postUrl={post.post_url} onSynced={onChanged} />
 
@@ -2312,27 +2323,18 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button size="sm" variant="outline" onClick={() => applyEr(erByViews, "views")}>
-          ER by views
-        </Button>
         <span className="text-xs text-muted-foreground">
           (views + likes + comments) ÷ followers
           {erByViews != null ? ` = ${erByViews.toFixed(1)}%` : ""}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button size="sm" variant="outline" onClick={() => applyEr(erByInteractions, "interactions")}>
-          ER by interactions
-        </Button>
         <span className="text-xs text-muted-foreground">
           (likes + comments + shares + saves) ÷ followers
           {erByInteractions != null ? ` = ${erByInteractions.toFixed(1)}%` : ""}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button size="sm" variant="outline" onClick={() => applyEr(erByNonVideo, "likes-comments")}>
-          ER by likes &amp; comments
-        </Button>
         <span className="text-xs text-muted-foreground">
           (likes + comments) ÷ followers
           {erByNonVideo != null ? ` = ${erByNonVideo.toFixed(1)}%` : ""}
