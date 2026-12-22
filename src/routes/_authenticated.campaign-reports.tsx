@@ -1751,6 +1751,7 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
   useEffect(() => setAgeRestricted(post.age_restricted === true), [post.age_restricted]);
   const [expanded, setExpanded] = useState(false);
   const [open, setOpen] = useState(false);
+  const [failedThumbnail, setFailedThumbnail] = useState<string | null>(null);
   const fetchFollowers = useServerFn(scrapeProfileFollowers);
   const [coPosters, setCoPosters] = useState<CoPost[]>(() => parseCoPosts(post.co_posters));
   useEffect(() => setCoPosters(parseCoPosts(post.co_posters)), [post.co_posters]);
@@ -2117,6 +2118,21 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
         <p className="text-sm font-medium text-destructive" role="note">age restriction - content limited</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
+        {form.thumbnail_url && (
+          <div className="flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border/60 bg-muted">
+            {failedThumbnail === form.thumbnail_url ? (
+              <ImagePlus className="size-5 text-muted-foreground" aria-label="Thumbnail unavailable" />
+            ) : (
+              <img
+                src={form.thumbnail_url}
+                alt={`${creatorName} ${form.platform} post thumbnail`}
+                loading="lazy"
+                className="h-full w-full object-cover"
+                onError={() => setFailedThumbnail(form.thumbnail_url)}
+              />
+            )}
+          </div>
+        )}
         <button
           type="button"
           className="cursor-grab touch-none text-muted-foreground hover:text-foreground active:cursor-grabbing"
@@ -2385,13 +2401,6 @@ function PostEditor({ post, onChanged, creatorName, showNewFollowers = false, br
                   onChange={handleThumbUpload}
                 />
               </div>
-              {form.thumbnail_url && (
-                <img
-                  src={form.thumbnail_url}
-                  alt=""
-                  className="mt-2 h-20 w-20 rounded-md object-cover border border-border/60"
-                />
-              )}
             </div>
             <div className="space-y-1 md:col-span-2">
               <Label className="text-xs">Caption</Label>
