@@ -31,12 +31,12 @@ export function ReportReviewSection({ slug, events, refreshTick }: { slug: strin
   const ordered = sortDraftsForReview(drafts);
   return (
     <section className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-      {ordered.map((d) => <DraftCard key={d.id} draft={d} event={findCalendarEvent(events, d.calendar_event_key)} onChanged={() => setTick((t) => t + 1)} hideCaptionHeading={slug === "tixel-brand-ads"} />)}
+      {ordered.map((d) => <DraftCard key={d.id} draft={d} event={findCalendarEvent(events, d.calendar_event_key)} onChanged={() => setTick((t) => t + 1)} hideCaptionHeading={slug === "tixel-brand-ads"} useFullTikTokLabel={slug === "xavier-rudd"} />)}
     </section>
   );
 }
 
-function DraftCard({ draft, event, onChanged, hideCaptionHeading = false }: { draft: Draft; event: CalEvent | null; onChanged: () => void; hideCaptionHeading?: boolean }) {
+function DraftCard({ draft, event, onChanged, hideCaptionHeading = false, useFullTikTokLabel = false }: { draft: Draft; event: CalEvent | null; onChanged: () => void; hideCaptionHeading?: boolean; useFullTikTokLabel?: boolean }) {
   const comment = useServerFn(submitDraftComment);
   const approve = useServerFn(setDraftApproval);
   const [name, setName] = useState("");
@@ -89,7 +89,7 @@ function DraftCard({ draft, event, onChanged, hideCaptionHeading = false }: { dr
       <div className="flex min-w-0 flex-1 flex-col gap-2 px-3 pb-3">
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
-            {tags.map((t) => <span key={t} className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${t === "TBC" ? "bg-purple text-purple-foreground" : "bg-pink-accent text-pink-ink"}`}>{t}</span>)}
+            {tags.map((t) => <span key={t} className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${t === "TBC" ? "bg-purple text-purple-foreground" : "bg-pink-accent text-pink-ink"}`}>{useFullTikTokLabel && t === "TT" ? "TikTok" : t}</span>)}
           </div>
         )}
         {(event?.label || when) && <p className="text-xs text-muted-foreground">{[event?.label, when].filter(Boolean).join(" · ")}</p>}
