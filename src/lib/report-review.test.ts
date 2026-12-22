@@ -6,10 +6,10 @@ test("Content labels accept draft, example and redit only", () => {
   assert.equal(draftContentLabelSchema.parse("draft"), "draft");
   assert.equal(draftContentLabelSchema.parse("example"), "example");
   assert.equal(draftContentLabelSchema.parse("redit"), "redit");
-  assert.equal(draftContentLabel("redit"), "Redit");
+  assert.equal(draftContentLabel("redit"), "Repurpose");
   assert.equal(draftContentLabelSchema.safeParse("approved").success, false);
 });
-test("Redit labels preserve decisions and do not take Draft sorting priority", () => {
+test("Repurpose labels preserve decisions and do not take Draft sorting priority", () => {
   const redit = { id: "redit", content_label: "redit", hide_banner: false, approval_status: "pending" };
   const draft = { id: "draft", content_label: "draft", hide_banner: false, approval_status: "approved" };
   assert.deepEqual(sortDraftsForReview([redit, draft]).map((d) => d.id), ["draft", "redit"]);

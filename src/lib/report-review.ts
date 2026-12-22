@@ -73,8 +73,8 @@ export function normalizeDraftLink(input: string | null | undefined): string | n
 export type ReviewDraftComment = { id: string; author_name: string | null; body: string; created_at: string; resolved?: boolean };
 export type DraftContentLabel = "draft" | "example" | "redit";
 export const draftContentLabelSchema = z.enum(["draft", "example", "redit"]);
-export function draftContentLabel(value: string | null | undefined): "Draft" | "Example" | "Redit" {
-  return value === "redit" ? "Redit" : value === "example" ? "Example" : "Draft";
+export function draftContentLabel(value: string | null | undefined): "Draft" | "Example" | "Repurpose" {
+  return value === "redit" ? "Repurpose" : value === "example" ? "Example" : "Draft";
 }
 export type ReviewDraft = {
   updated_at?: string | null; created_at?: string | null;
