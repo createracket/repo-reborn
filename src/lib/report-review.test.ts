@@ -116,6 +116,23 @@ test("Draft-tagged entries sort ahead of approved and untagged ones", () => {
   assert.equal(sortDraftsForReview(drafts).length, drafts.length, "sorting must not drop entries");
 });
 
+test("Live Review puts all In production entries last regardless of label or approval", () => {
+  const drafts = [
+    { id: "production-draft", in_production: true, content_label: "draft", approval_status: "pending" },
+    { id: "ready-example", in_production: false, content_label: "example", approval_status: "pending" },
+    { id: "production-approved", in_production: true, content_label: "draft", approval_status: "approved" },
+    { id: "ready-draft", content_label: "draft", approval_status: "pending" },
+    { id: "production-repurpose", in_production: true, content_label: "redit", hide_banner: true },
+  ];
+  assert.deepEqual(sortDraftsForReview(drafts, true).map((d) => d.id), [
+    "ready-draft", "ready-example", "production-draft", "production-approved", "production-repurpose",
+  ]);
+  assert.equal(drafts[0]?.id, "production-draft", "sorting does not mutate saved order");
+  assert.equal(sortDraftsForReview(drafts)[0]?.id, "production-draft", "admin ordering stays unchanged");
+  const ready = drafts.map((d) => ({ ...d, in_production: false }));
+  assert.equal(sortDraftsForReview(ready, true)[0]?.id, "production-draft", "switching production off restores normal priority");
+});
+
 test("Draft uploads over 200 MB are refused with a clear message; 200 MB is allowed", () => {
   assert.throws(() => draftUploadMedia({ name: "a.mp4", type: "video/mp4", size: 200 * 1024 * 1024 + 1 }), /over 200 MB/);
   assert.equal(draftUploadMedia({ name: "a.mp4", type: "video/mp4", size: 200 * 1024 * 1024 }).media_type, "video");

@@ -105,7 +105,7 @@ export type ReviewDraft = {
   comments: ReviewDraftComment[];
 };
 
-type DraftOrderInput = { content_label?: string | null; hide_banner?: boolean | null; approval_status?: string | null };
+type DraftOrderInput = { content_label?: string | null; hide_banner?: boolean | null; approval_status?: string | null; in_production?: boolean | null };
 
 /**
  * Review-list rank: entries still showing the Draft tag come first, then approved
@@ -120,8 +120,14 @@ export function draftReviewRank(d: DraftOrderInput): number {
 }
 
 /** Sorts drafts for display without mutating the input. */
-export function sortDraftsForReview<T extends DraftOrderInput>(drafts: T[]): T[] {
-  return [...drafts].sort((a, b) => draftReviewRank(a) - draftReviewRank(b));
+export function sortDraftsForReview<T extends DraftOrderInput>(drafts: T[], productionLast = false): T[] {
+  return [...drafts].sort((a, b) => {
+    if (productionLast) {
+      const productionOrder = Number(a.in_production === true) - Number(b.in_production === true);
+      if (productionOrder !== 0) return productionOrder;
+    }
+    return draftReviewRank(a) - draftReviewRank(b);
+  });
 }
 
 /** Tags shown on a Review card: the draft's own toggles when any are on, otherwise the linked calendar entry's. */
