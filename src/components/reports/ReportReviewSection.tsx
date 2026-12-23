@@ -31,12 +31,12 @@ export function ReportReviewSection({ slug, events, refreshTick }: { slug: strin
   const ordered = sortDraftsForReview(drafts);
   return (
     <section className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-      {ordered.map((d) => <DraftCard key={d.id} draft={d} event={findCalendarEvent(events, d.calendar_event_key)} onChanged={() => setTick((t) => t + 1)} hideCaptionHeading={slug === "tixel-brand-ads"} useFullTikTokLabel={slug === "xavier-rudd"} />)}
+      {ordered.map((d) => <DraftCard key={d.id} draft={d} event={findCalendarEvent(events, d.calendar_event_key)} onChanged={() => setTick((t) => t + 1)} hideCaptionHeading={slug === "tixel-brand-ads"} useFullTikTokLabel={slug === "xavier-rudd"} hideHold={slug === "xavier-rudd"} />)}
     </section>
   );
 }
 
-function DraftCard({ draft, event, onChanged, hideCaptionHeading = false, useFullTikTokLabel = false }: { draft: Draft; event: CalEvent | null; onChanged: () => void; hideCaptionHeading?: boolean; useFullTikTokLabel?: boolean }) {
+function DraftCard({ draft, event, onChanged, hideCaptionHeading = false, useFullTikTokLabel = false, hideHold = false }: { draft: Draft; event: CalEvent | null; onChanged: () => void; hideCaptionHeading?: boolean; useFullTikTokLabel?: boolean; hideHold?: boolean }) {
   const comment = useServerFn(submitDraftComment);
   const approve = useServerFn(setDraftApproval);
   const [name, setName] = useState("");
@@ -161,9 +161,9 @@ function DraftCard({ draft, event, onChanged, hideCaptionHeading = false, useFul
             <Button type="button" variant={approved ? "outline" : "default"} size="sm" className="w-full" disabled={busy} onClick={toggleApprove}>
               <CheckCircle2 className="size-4" /> {approved ? "Undo approval" : "Approve"}
             </Button>
-            <Button type="button" variant={held ? "purple" : "outline"} size="sm" className="w-full" disabled={busy} onClick={toggleHold}>
+            {!hideHold && <Button type="button" variant={held ? "purple" : "outline"} size="sm" className="w-full" disabled={busy} onClick={toggleHold}>
               <PauseCircle className="size-4" /> {held ? "Undo hold" : "Hold"}
-            </Button>
+            </Button>}
             <Button type="button" variant="outline" size="sm" className="w-full" disabled={busy} onClick={() => setShowAmends((s) => !s)}>
               <MessageSquare className="size-4" /> Request amends
             </Button>
