@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { reviewApproveSchema, reviewCommentSchema, reviewEnabled, draftDecisionPatch, MAX_COMMENTS_PER_DRAFT, DRAFT_MEDIA_BUCKET, DRAFT_MEDIA_URL_TTL_SECONDS, type ReviewDraft } from "./report-review";
+import { reviewApproveSchema, reviewCommentSchema, reviewEnabled, draftDecisionPatch, draftInProduction, MAX_COMMENTS_PER_DRAFT, DRAFT_MEDIA_BUCKET, DRAFT_MEDIA_URL_TTL_SECONDS, type ReviewDraft } from "./report-review";
 
 // Public (no login) actions. Only drafts that are published on a published,
 // code-free Review-enabled report can be touched.
@@ -58,9 +58,9 @@ export const getReviewDrafts = createServerFn({ method: "POST" })
     const { data: rows, error } = await supabaseAdmin.rpc("get_report_review_drafts", { _slug: data.slug });
     if (error) throw new Error("Drafts could not be loaded");
     const drafts = ((rows as unknown) as ReviewDraftRow[]) ?? [];
-    // Read timestamps only for IDs already authorized by the public review RPC.
+    // Read extra fields only for IDs already authorized by the public review RPC.
     const { data: updateRows, error: updateError } = drafts.length
-      ? await supabaseAdmin.from("report_draft_posts").select("id, updated_at, created_at").in("id", drafts.map((d) => d.id))
+      ? await supabaseAdmin.from("report_draft_posts").select("id, updated_at, created_at, in_production").in("id", drafts.map((d) => d.id))
       : { data: [], error: null };
     if (updateError) throw new Error("Draft update dates could not be loaded");
     const updates = new Map((updateRows ?? []).map((row) => [row.id, row]));
@@ -72,6 +72,7 @@ export const getReviewDrafts = createServerFn({ method: "POST" })
     }
     return drafts.map(({ media_path, thumbnail_path, ...d }) => ({
       ...d,
+      in_production: draftInProduction(data.slug, updates.get(d.id) ?? {}),
       updated_at: updates.get(d.id)?.updated_at ?? null,
       created_at: updates.get(d.id)?.created_at ?? null,
       thumbnail_url: thumbnail_path ? signed.get(thumbnail_path) ?? null : null,

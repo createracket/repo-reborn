@@ -16,7 +16,7 @@ type CalEvent = { date?: string | null; time?: string | null; label?: string | n
 type Comment = { id: string; author_name: string | null; body: string; created_at: string; resolved: boolean };
 type Draft = {
   id: string; calendar_event_key: string | null; media_url: string | null; media_path: string | null; thumbnail_path: string | null; link_url: string | null; platforms: string[] | null; media_type: string; caption: string; notes: string; hide_banner: boolean; archived: boolean;
-  content_label: DraftContentLabel; published: boolean; approval_status: string; approved_at: string | null; approved_by_name: string | null; position: number;
+  content_label: DraftContentLabel; in_production: boolean; published: boolean; approval_status: string; approved_at: string | null; approved_by_name: string | null; position: number;
   report_draft_comments: Comment[];
 };
 
@@ -64,7 +64,7 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
   async function load() {
     const { data, error } = await sb
       .from("report_draft_posts")
-      .select("id, calendar_event_key, media_url, media_path, thumbnail_path, link_url, platforms, media_type, caption, notes, content_label, hide_banner, archived, published, approval_status, approved_at, approved_by_name, position, report_draft_comments(id, author_name, body, created_at, resolved)")
+      .select("id, calendar_event_key, media_url, media_path, thumbnail_path, link_url, platforms, media_type, caption, notes, content_label, in_production, hide_banner, archived, published, approval_status, approved_at, approved_by_name, position, report_draft_comments(id, author_name, body, created_at, resolved)")
       .eq("report_id", reportId)
       .order("position").order("created_at");
     if (error) toast.error("Could not load drafts");
@@ -247,6 +247,12 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
                           </Button>
                         ))}
                       </div>
+                      {slug === "xavier-rudd" && (
+                        <Label className="flex items-center gap-2 text-sm">
+                          <Switch checked={d.in_production} disabled={busy === d.id} onCheckedChange={(c) => update(d.id, { in_production: c }, c ? "In production tag shown" : "In production tag hidden")} />
+                          In production
+                        </Label>
+                      )}
                       <Label className="flex items-center gap-2 text-sm">
                         <Switch checked={d.published} onCheckedChange={(c) => update(d.id, { published: c }, c ? "Showing on Review tab" : "Hidden from Review tab")} />
                         Show on Review tab

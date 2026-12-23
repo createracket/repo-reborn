@@ -87,8 +87,12 @@ export const draftContentLabelSchema = z.enum(["draft", "example", "redit"]);
 export function draftContentLabel(value: string | null | undefined): "Draft" | "Example" | "Repurpose" {
   return value === "redit" ? "Repurpose" : value === "example" ? "Example" : "Draft";
 }
+/** Production is independent of labels, banners and approval decisions. */
+export function draftInProduction(slug: string, draft: { in_production?: boolean | null }): boolean {
+  return slug === "xavier-rudd" && draft.in_production === true;
+}
 export type ReviewDraft = {
-  updated_at?: string | null; created_at?: string | null;
+  updated_at?: string | null; created_at?: string | null; in_production?: boolean;
   id: string; calendar_event_key: string | null; platform: string | null; media_url: string | null; media_type: string; thumbnail_url?: string | null;
   link_url: string | null; platforms?: string[] | null; caption: string; notes?: string; content_label?: DraftContentLabel; hide_banner?: boolean; approval_status: string; approved_at: string | null; approved_by_name: string | null;
   comments: ReviewDraftComment[];

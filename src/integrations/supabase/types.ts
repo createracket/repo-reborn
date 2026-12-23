@@ -2140,6 +2140,7 @@ export type Database = {
           created_at: string
           hide_banner: boolean
           id: string
+          in_production: boolean
           link_url: string | null
           media_path: string | null
           media_type: string
@@ -2165,6 +2166,7 @@ export type Database = {
           created_at?: string
           hide_banner?: boolean
           id?: string
+          in_production?: boolean
           link_url?: string | null
           media_path?: string | null
           media_type?: string
@@ -2189,6 +2191,7 @@ export type Database = {
           created_at?: string
           hide_banner?: boolean
           id?: string
+          in_production?: boolean
           link_url?: string | null
           media_path?: string | null
           media_type?: string

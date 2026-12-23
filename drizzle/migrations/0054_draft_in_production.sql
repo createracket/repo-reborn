@@ -1,0 +1,1 @@
+ALTER TABLE public.report_draft_posts ADD COLUMN in_production boolean NOT NULL DEFAULT false;

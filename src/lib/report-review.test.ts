@@ -1,6 +1,20 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, reviewApproveSchema, draftDecisionPatch, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview, draftUploadMedia, draftContentLabelSchema, draftContentLabel, shouldAutoThumbnail } from "./report-review";
+import { reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, reviewApproveSchema, draftDecisionPatch, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview, draftUploadMedia, draftContentLabelSchema, draftContentLabel, shouldAutoThumbnail, draftInProduction } from "./report-review";
+
+test("Xavier Rudd production tag works independently with every content label and hidden banners", () => {
+  for (const content_label of ["draft", "example", "redit"] as const) {
+    const draft = { content_label, in_production: true, hide_banner: true, approval_status: "approved" };
+    assert.equal(draftInProduction("xavier-rudd", draft), true);
+    assert.equal(draft.content_label, content_label);
+    assert.equal(draft.approval_status, "approved");
+  }
+});
+test("Production tag is off by default, reversible and limited to Xavier Rudd", () => {
+  assert.equal(draftInProduction("xavier-rudd", {}), false);
+  assert.equal(draftInProduction("xavier-rudd", { in_production: false }), false);
+  assert.equal(draftInProduction("jungle", { in_production: true }), false);
+});
 
 test("Content labels accept draft, example and redit only", () => {
   assert.equal(draftContentLabelSchema.parse("draft"), "draft");
