@@ -137,3 +137,15 @@ test("acceptance requires a boolean tick and validates the chosen calendar date"
   assert.equal(acceptCalendarIdeaSchema.safeParse({ ...base, accepted: true, date: "2026-02-30" }).success, false);
   assert.equal(acceptCalendarIdeaSchema.safeParse({ ...base, accepted: "true" }).success, false);
 });
+
+test("content ideas are enabled on the Xavier Rudd report", () => {
+  assert.equal(calendarIdeaFeatureEnabled("xavier-rudd"), true);
+});
+
+test("dated ideas awaiting review show a TBC flag on Jungle and Xavier Rudd only", () => {
+  const idea = { body: "Launch", category: "event" as const, target_date: "2027-01-15" };
+  assert.deepEqual(calendarIdeaCalendarEvents([idea], "xavier-rudd")[0]?.platforms, ["TBC"]);
+  assert.deepEqual(calendarIdeaCalendarEvents([idea], "jungle")[0]?.platforms, ["TBC"]);
+  assert.equal("platforms" in (calendarIdeaCalendarEvents([idea], "chats-socials")[0] ?? {}), false);
+  assert.deepEqual(calendarIdeaCalendarEvents([{ ...idea, target_date: null }], "jungle"), []);
+});

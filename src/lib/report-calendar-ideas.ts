@@ -52,7 +52,12 @@ export const MAX_CALENDAR_IDEAS_PER_REPORT = 200;
 
 /** Public idea submissions are enabled for selected reports. */
 export function calendarIdeaFeatureEnabled(slug: string) {
-  return slug === "jungle" || slug === "chats-socials" || slug === "stat-socials";
+  return slug === "jungle" || slug === "chats-socials" || slug === "stat-socials" || slug === "xavier-rudd";
+}
+
+/** On these reports, dated ideas awaiting admin review carry a TBC tag on the calendar. */
+export function calendarIdeaFlagsUnreviewed(slug: string) {
+  return slug === "jungle" || slug === "xavier-rudd";
 }
 
 export function calendarIdeaCategoryLabel(category: CalendarIdeaCategory) {
@@ -133,9 +138,10 @@ export function calendarIdeaBrandChannels(channels: JungleChannel[] = []): Calen
   return Object.fromEntries(channels.map((name) => [name, { enabled: true }]));
 }
 
-export function calendarIdeaCalendarEvents(ideas: Array<Pick<CalendarIdeaSubmission, "body" | "category" | "target_date" | "channels">>) {
+export function calendarIdeaCalendarEvents(ideas: Array<Pick<CalendarIdeaSubmission, "body" | "category" | "target_date" | "channels">>, slug = "") {
+  const unreviewed = calendarIdeaFlagsUnreviewed(slug) ? { platforms: ["TBC"] } : {};
   return ideas.flatMap((idea) => idea.target_date
-    ? [{ date: idea.target_date, label: idea.body, idea_label: calendarIdeaCalendarTag(idea.category), ...(idea.channels?.length ? { brand_channels: calendarIdeaBrandChannels(idea.channels) } : {}) }]
+    ? [{ date: idea.target_date, label: idea.body, idea_label: calendarIdeaCalendarTag(idea.category), ...unreviewed, ...(idea.channels?.length ? { brand_channels: calendarIdeaBrandChannels(idea.channels) } : {}) }]
     : []);
 }
 

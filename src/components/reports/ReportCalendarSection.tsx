@@ -45,8 +45,8 @@ export function ReportCalendarSection({
   const snapRef = useRef<HTMLDivElement>(null);
   const snapMonth = month ?? initialMonth(creators);
   const allEvents = useMemo<CalendarEvent[]>(
-    () => fillChannelThumbnails([...events, ...calendarIdeaCalendarEvents(ideas)]),
-    [events, ideas],
+    () => fillChannelThumbnails([...events, ...calendarIdeaCalendarEvents(ideas, slug)]),
+    [events, ideas, slug],
   );
 
   async function snapshot() {
