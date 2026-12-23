@@ -2151,6 +2151,7 @@ export type Database = {
           position: number
           published: boolean
           report_id: string
+          suggested_live_date: string | null
           thumbnail_path: string | null
           updated_at: string
         }
@@ -2177,6 +2178,7 @@ export type Database = {
           position?: number
           published?: boolean
           report_id: string
+          suggested_live_date?: string | null
           thumbnail_path?: string | null
           updated_at?: string
         }
@@ -2202,6 +2204,7 @@ export type Database = {
           position?: number
           published?: boolean
           report_id?: string
+          suggested_live_date?: string | null
           thumbnail_path?: string | null
           updated_at?: string
         }

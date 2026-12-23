@@ -40,4 +40,4 @@
 - Idea ticks use an admin-checked atomic RPC and stable idea_id in calendar JSON; accepted ideas leave the public inbox, while builder merges retain unsaved rows to prevent duplicates and lost edits.
 
 - Report/roster `?theme=light|dark` overrides the saved theme per visit without saving it.
-- Draft media over 6 MB uploads via uploadInPieces (tus resumable) to survive weak connections.
+- Draft media over 6 MB uses uploadInPieces (tus resumable) for weak connections.

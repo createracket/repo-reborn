@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, reviewApproveSchema, draftDecisionPatch, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview, draftUploadMedia, draftContentLabelSchema, draftContentLabel, shouldAutoThumbnail, draftInProduction } from "./report-review";
+import { formatSuggestedLiveDate, reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, reviewApproveSchema, draftDecisionPatch, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview, draftUploadMedia, draftContentLabelSchema, draftContentLabel, shouldAutoThumbnail, draftInProduction } from "./report-review";
 
 test("Xavier Rudd production tag works independently with every content label and hidden banners", () => {
   for (const content_label of ["draft", "example", "redit"] as const) {
@@ -128,4 +128,11 @@ test("Uploaded videos get an automatic thumbnail unless one was chosen by hand",
   assert.equal(shouldAutoThumbnail({ ...v, thumbnail_path: "r/a-autothumb-1.jpg" }, true), true);
   assert.equal(shouldAutoThumbnail({ media_type: "image", media_path: "r/a.jpg", thumbnail_path: null }), false);
   assert.equal(shouldAutoThumbnail({ media_type: "video", media_path: null, thumbnail_path: null }), false);
+});
+
+test("Suggested Live Date retains the entered calendar day and hides empty dates", () => {
+  assert.equal(formatSuggestedLiveDate("2026-12-23"), "23 Dec 2026");
+  assert.equal(formatSuggestedLiveDate("2027-01-01"), "01 Jan 2027");
+  assert.equal(formatSuggestedLiveDate(null), null);
+  assert.equal(formatSuggestedLiveDate(""), null);
 });

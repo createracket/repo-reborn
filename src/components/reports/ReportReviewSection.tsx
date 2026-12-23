@@ -5,7 +5,7 @@ import { CheckCircle2, ChevronDown, ExternalLink, MessageSquare, PauseCircle } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { findCalendarEvent, draftDisplayTags, draftContentLabel, sortDraftsForReview, type ReviewDraft } from "@/lib/report-review";
+import { findCalendarEvent, formatSuggestedLiveDate, draftDisplayTags, draftContentLabel, sortDraftsForReview, type ReviewDraft } from "@/lib/report-review";
 import { submitDraftComment, setDraftApproval, getReviewDrafts } from "@/lib/report-review.functions";
 
 type Draft = ReviewDraft;
@@ -44,6 +44,7 @@ function DraftCard({ draft, event, onChanged, hideCaptionHeading = false, useFul
   const [showAmends, setShowAmends] = useState(false);
   const [busy, setBusy] = useState(false);
   const tags = draftDisplayTags(draft.platforms, event?.platforms, draft.platform);
+  const suggestedLiveDate = formatSuggestedLiveDate(draft.suggested_live_date);
   const approved = draft.approval_status === "approved";
   const contentLabel = draftContentLabel(draft.content_label);
   const held = draft.approval_status === "hold";
@@ -107,6 +108,12 @@ function DraftCard({ draft, event, onChanged, hideCaptionHeading = false, useFul
             <p className="mt-1 whitespace-pre-wrap break-words text-sm">{draft.caption}</p>
           </div>
         )) : null}
+        {suggestedLiveDate && (
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-purple-soft">Suggested Live Date</p>
+            <p className="mt-1 text-sm">{suggestedLiveDate}</p>
+          </div>
+        )}
         {draft.notes?.trim() && (
           <p aria-label="Draft notes" className="whitespace-pre-wrap break-words rounded-r-md border-l-2 border-purple bg-muted/50 px-3 py-2 text-sm italic text-muted-foreground">
             {draft.notes}

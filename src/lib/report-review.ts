@@ -91,8 +91,15 @@ export function draftContentLabel(value: string | null | undefined): "Draft" | "
 export function draftInProduction(slug: string, draft: { in_production?: boolean | null }): boolean {
   return slug === "xavier-rudd" && draft.in_production === true;
 }
+/** Calendar-only dates keep their day regardless of the viewer's timezone. */
+export function formatSuggestedLiveDate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const date = new Date(`${value}T00:00:00Z`);
+  if (!Number.isFinite(date.getTime())) return null;
+  return date.toLocaleDateString("en-AU", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+}
 export type ReviewDraft = {
-  updated_at?: string | null; created_at?: string | null; in_production?: boolean;
+  updated_at?: string | null; created_at?: string | null; in_production?: boolean; suggested_live_date?: string | null;
   id: string; calendar_event_key: string | null; platform: string | null; media_url: string | null; media_type: string; thumbnail_url?: string | null;
   link_url: string | null; platforms?: string[] | null; caption: string; notes?: string; content_label?: DraftContentLabel; hide_banner?: boolean; approval_status: string; approved_at: string | null; approved_by_name: string | null;
   comments: ReviewDraftComment[];

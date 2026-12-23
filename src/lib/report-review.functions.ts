@@ -60,7 +60,7 @@ export const getReviewDrafts = createServerFn({ method: "POST" })
     const drafts = ((rows as unknown) as ReviewDraftRow[]) ?? [];
     // Read extra fields only for IDs already authorized by the public review RPC.
     const { data: updateRows, error: updateError } = drafts.length
-      ? await supabaseAdmin.from("report_draft_posts").select("id, updated_at, created_at, in_production").in("id", drafts.map((d) => d.id))
+      ? await supabaseAdmin.from("report_draft_posts").select("id, updated_at, created_at, in_production, suggested_live_date").in("id", drafts.map((d) => d.id))
       : { data: [], error: null };
     if (updateError) throw new Error("Draft update dates could not be loaded");
     const updates = new Map((updateRows ?? []).map((row) => [row.id, row]));
@@ -72,6 +72,7 @@ export const getReviewDrafts = createServerFn({ method: "POST" })
     }
     return drafts.map(({ media_path, thumbnail_path, ...d }) => ({
       ...d,
+      suggested_live_date: updates.get(d.id)?.suggested_live_date ?? null,
       in_production: draftInProduction(data.slug, updates.get(d.id) ?? {}),
       updated_at: updates.get(d.id)?.updated_at ?? null,
       created_at: updates.get(d.id)?.created_at ?? null,
