@@ -120,6 +120,17 @@ export function draftReviewRank(d: DraftOrderInput): number {
 }
 
 /** Sorts drafts for display without mutating the input. */
+export function sortDraftsBySuggestedDate<T extends { suggested_live_date?: string | null }>(drafts: T[]): T[] {
+  return [...drafts].sort((a, b) => {
+    const aDate = a.suggested_live_date || null;
+    const bDate = b.suggested_live_date || null;
+    if (!aDate) return bDate ? 1 : 0;
+    if (!bDate) return -1;
+    return aDate.localeCompare(bDate);
+  });
+}
+
+/** Sorts drafts for display without mutating the input. */
 export function sortDraftsForReview<T extends DraftOrderInput>(drafts: T[], productionLast = false): T[] {
   return [...drafts].sort((a, b) => {
     if (productionLast) {

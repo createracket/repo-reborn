@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { formatSuggestedLiveDate, reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, reviewApproveSchema, draftDecisionPatch, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview, draftUploadMedia, draftContentLabelSchema, draftContentLabel, shouldAutoThumbnail, draftInProduction } from "./report-review";
+import { sortDraftsBySuggestedDate, formatSuggestedLiveDate, reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, reviewApproveSchema, draftDecisionPatch, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview, draftUploadMedia, draftContentLabelSchema, draftContentLabel, shouldAutoThumbnail, draftInProduction } from "./report-review";
 
 test("Xavier Rudd production tag works independently with every content label and hidden banners", () => {
   for (const content_label of ["draft", "example", "redit"] as const) {
@@ -152,4 +152,25 @@ test("Suggested Live Date retains the entered calendar day and hides empty dates
   assert.equal(formatSuggestedLiveDate("2027-01-01"), "01 Jan 2027");
   assert.equal(formatSuggestedLiveDate(null), null);
   assert.equal(formatSuggestedLiveDate(""), null);
+});
+
+test("Suggested date ordering puts soonest first across months and years regardless of draft status", () => {
+  const drafts = [
+    { id: "next-year", suggested_live_date: "2027-01-01", content_label: "draft" },
+    { id: "later", suggested_live_date: "2026-12-31", content_label: "draft" },
+    { id: "soonest", suggested_live_date: "2026-11-30", in_production: true, content_label: "example" },
+  ];
+  assert.deepEqual(sortDraftsBySuggestedDate(drafts).map((d) => d.id), ["soonest", "later", "next-year"]);
+  assert.equal(drafts[0]?.id, "next-year", "display sorting does not mutate drafts");
+});
+
+test("Suggested date ordering keeps undated drafts last and preserves ties", () => {
+  const drafts = [
+    { id: "no-date", suggested_live_date: null },
+    { id: "first-tie", suggested_live_date: "2026-12-23" },
+    { id: "empty-date", suggested_live_date: "" },
+    { id: "second-tie", suggested_live_date: "2026-12-23" },
+    { id: "missing-date" },
+  ];
+  assert.deepEqual(sortDraftsBySuggestedDate(drafts).map((d) => d.id), ["first-tie", "second-tie", "no-date", "empty-date", "missing-date"]);
 });

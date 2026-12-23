@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, ChevronDown, ChevronRight, ExternalLink, Save, Trash2, Upload, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowDownWideNarrow, ChevronDown, ChevronRight, ExternalLink, Save, Trash2, Upload, Plus } from "lucide-react";
 import { reportCalendarPlatforms } from "@/lib/report-calendar-platforms";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { uploadInPieces } from "@/lib/resumable-upload";
 import { shouldUploadInPieces } from "@/lib/resumable-upload-rules";
-import { calendarEventKey, findCalendarEvent, normalizeDraftLink, sortDraftsForReview, draftUploadMedia, draftContentLabel, type DraftContentLabel, DRAFT_MEDIA_BUCKET, DRAFT_MEDIA_URL_TTL_SECONDS, AUTO_THUMBNAIL_MARKER, shouldAutoThumbnail } from "@/lib/report-review";
+import { calendarEventKey, findCalendarEvent, normalizeDraftLink, sortDraftsForReview, sortDraftsBySuggestedDate, draftUploadMedia, draftContentLabel, type DraftContentLabel, DRAFT_MEDIA_BUCKET, DRAFT_MEDIA_URL_TTL_SECONDS, AUTO_THUMBNAIL_MARKER, shouldAutoThumbnail } from "@/lib/report-review";
 import { captureVideoFrame } from "@/lib/video-thumbnail";
 
 type CalEvent = { date?: string | null; time?: string | null; label?: string | null; platforms?: string[] | null };
@@ -27,6 +27,7 @@ const sb = supabase as any;
 export function ReportDraftSettings({ reportId, slug, events }: { reportId: string; slug?: string; events: CalEvent[] | null | undefined }) {
   const [open, setOpen] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const [orderByDate, setOrderByDate] = useState(false);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -88,7 +89,7 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
     for (const u of data ?? []) if (u.path && u.signedUrl) next[u.path] = u.signedUrl;
     setPreviews((p) => ({ ...p, ...next }));
   }
-  useEffect(() => { void load(); }, [reportId]);
+  useEffect(() => { setOrderByDate(false); void load(); }, [reportId]);
 
   // Saves a still from the video as its thumbnail, so previews and the live Review
   // tab show a picture without downloading the whole video. Returns false when the
@@ -213,8 +214,9 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
   const eventOptions = (events ?? []).filter((e) => e.date || e.label);
   const statusLabel = (s: string) => (s === "approved" ? "Approved" : s === "hold" ? "On hold" : s === "amends" ? "Amends needed" : "Pending");
 
-  const activeDrafts = sortDraftsForReview(drafts.filter((d) => !d.archived));
-  const archivedDrafts = sortDraftsForReview(drafts.filter((d) => d.archived));
+  const sortDrafts = orderByDate ? sortDraftsBySuggestedDate<Draft> : sortDraftsForReview<Draft>;
+  const activeDrafts = sortDrafts(drafts.filter((d) => !d.archived));
+  const archivedDrafts = sortDrafts(drafts.filter((d) => d.archived));
   const renderDraft = (d: Draft) => {
             const ev = findCalendarEvent(events ?? [], d.calendar_event_key);
             return (
@@ -405,7 +407,13 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
       </CardHeader>
       {open && (
         <CardContent className="space-y-4">
-          <Button type="button" variant="outline" onClick={add}><Plus className="size-4" /> Add draft</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={add}><Plus className="size-4" /> Add draft</Button>
+            <Button type="button" variant={orderByDate ? "purple" : "outline"} aria-pressed={orderByDate} disabled={loading || drafts.length < 2} onClick={() => setOrderByDate((v) => !v)}>
+              <ArrowDownWideNarrow className="size-4" /> Order by date
+            </Button>
+          </div>
+          {orderByDate && <p className="text-xs text-muted-foreground">Soonest saved Suggested Live Date first; undated drafts last. Click again to restore the usual order. This only changes your editing view.</p>}
           {loading ? <p className="text-sm text-muted-foreground">Loading…</p> : !drafts.length ? <p className="text-sm text-muted-foreground">No drafts yet.</p> : (
             <>
               {activeDrafts.length ? activeDrafts.map(renderDraft) : <p className="text-sm text-muted-foreground">No active drafts.</p>}
