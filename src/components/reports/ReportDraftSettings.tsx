@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Archive, ArchiveRestore, ChevronDown, ChevronRight, ExternalLink, Save, Trash2, Upload, Plus } from "lucide-react";
 import { reportCalendarPlatforms } from "@/lib/report-calendar-platforms";
@@ -9,7 +9,8 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { calendarEventKey, findCalendarEvent, normalizeDraftLink, sortDraftsForReview, draftUploadMedia, draftContentLabel, type DraftContentLabel, DRAFT_MEDIA_BUCKET, DRAFT_MEDIA_URL_TTL_SECONDS } from "@/lib/report-review";
+import { calendarEventKey, findCalendarEvent, normalizeDraftLink, sortDraftsForReview, draftUploadMedia, draftContentLabel, type DraftContentLabel, DRAFT_MEDIA_BUCKET, DRAFT_MEDIA_URL_TTL_SECONDS, AUTO_THUMBNAIL_MARKER, shouldAutoThumbnail } from "@/lib/report-review";
+import { captureVideoFrame } from "@/lib/video-thumbnail";
 
 type CalEvent = { date?: string | null; time?: string | null; label?: string | null; platforms?: string[] | null };
 type Comment = { id: string; author_name: string | null; body: string; created_at: string; resolved: boolean };
@@ -80,6 +81,36 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
   }
   useEffect(() => { void load(); }, [reportId]);
 
+  // Saves a still from the video as its thumbnail, so previews and the live Review
+  // tab show a picture without downloading the whole video. Returns false when the
+  // browser cannot read the video; a thumbnail can still be uploaded by hand.
+  async function autoThumbnail(d: Pick<Draft, "id" | "thumbnail_path">, source: File | string) {
+    const blob = await captureVideoFrame(source);
+    if (!blob) return false;
+    const path = `${reportId}/${d.id}${AUTO_THUMBNAIL_MARKER}${Date.now()}.jpg`;
+    const { error } = await supabase.storage.from(DRAFT_MEDIA_BUCKET).upload(path, blob, { contentType: "image/jpeg", upsert: false });
+    if (error) return false;
+    if (!await update(d.id, { thumbnail_path: path }, undefined, false)) {
+      await supabase.storage.from(DRAFT_MEDIA_BUCKET).remove([path]);
+      return false;
+    }
+    await signPreviews([path]);
+    if (d.thumbnail_path) void supabase.storage.from(DRAFT_MEDIA_BUCKET).remove([d.thumbnail_path]);
+    return true;
+  }
+  // Earlier video uploads without a thumbnail get one the first time this section is opened, one at a time.
+  const thumbTried = useRef(new Set<string>());
+  const thumbRunning = useRef(false);
+  useEffect(() => {
+    if (!open || uploading || thumbRunning.current) return;
+    const next = drafts.find((d) => shouldAutoThumbnail(d) && d.media_path && previews[d.media_path] && !thumbTried.current.has(d.id));
+    const src = next?.media_path ? previews[next.media_path] : undefined;
+    if (!next || !src) return;
+    thumbTried.current.add(next.id);
+    thumbRunning.current = true;
+    void autoThumbnail(next, src).finally(() => { thumbRunning.current = false; setPreviews((p) => ({ ...p })); });
+  }, [open, uploading, drafts, previews]);
+
   async function update(id: string, patch: Partial<Draft>, msg?: string, manageBusy = true) {
     if (manageBusy) setBusy(id);
     const { error } = await sb.from("report_draft_posts").update(patch).eq("id", id);
@@ -110,6 +141,7 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
     setUploadErrors((e) => ({ ...e, [d.id]: "" }));
     try {
       const { contentType, media_type, ext } = draftUploadMedia(file);
+      thumbTried.current.add(d.id);
       const path = `${reportId}/${d.id}-${Date.now()}.${ext}`;
       const { error } = await supabase.storage.from(DRAFT_MEDIA_BUCKET).upload(path, file, { contentType, upsert: false });
       if (error) throw error;
@@ -121,6 +153,7 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
       await signPreviews([path]);
       if (old) void supabase.storage.from(DRAFT_MEDIA_BUCKET).remove([old]);
       toast.success("Media uploaded");
+      if (shouldAutoThumbnail({ media_type, media_path: path, thumbnail_path: d.thumbnail_path }, true)) void autoThumbnail(d, file);
     } catch (e) {
       const message = e instanceof Error ? e.message : "Upload failed. Please try again.";
       setUploadErrors((errors) => ({ ...errors, [d.id]: message }));
@@ -177,7 +210,7 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
                     {(() => {
                       const src = d.media_path ? previews[d.media_path] : d.media_url;
                       const poster = d.thumbnail_path ? previews[d.thumbnail_path] : undefined;
-                      if (src) return d.media_type === "video" ? <video src={src} poster={poster} muted className="h-full w-full object-cover" /> : <img src={src} alt="" className="h-full w-full object-cover" />;
+                      if (src) return d.media_type === "video" ? <video src={src} poster={poster} preload="none" controls muted playsInline className="h-full w-full object-cover" /> : <img src={src} alt="" className="h-full w-full object-cover" />;
                       if (d.link_url) return <div className="flex h-full items-center justify-center p-3 text-center text-xs text-muted-foreground"><ExternalLink className="mr-1 size-3" /> Linked content</div>;
                       return null;
                     })()}

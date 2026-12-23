@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, reviewApproveSchema, draftDecisionPatch, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview, draftUploadMedia, draftContentLabelSchema, draftContentLabel } from "./report-review";
+import { reviewEnabled, calendarEventKey, findCalendarEvent, reviewCommentSchema, reviewApproveSchema, draftDecisionPatch, normalizeDraftLink, draftDisplayTags, draftReviewRank, sortDraftsForReview, draftUploadMedia, draftContentLabelSchema, draftContentLabel, shouldAutoThumbnail } from "./report-review";
 
 test("Content labels accept draft, example and redit only", () => {
   assert.equal(draftContentLabelSchema.parse("draft"), "draft");
@@ -100,4 +100,18 @@ test("Draft-tagged entries sort ahead of approved and untagged ones", () => {
   assert.equal(draftReviewRank({ hide_banner: false, approval_status: "approved" }), 1);
   assert.equal(draftReviewRank({ hide_banner: true, approval_status: "approved" }), 2);
   assert.equal(sortDraftsForReview(drafts).length, drafts.length, "sorting must not drop entries");
+});
+
+test("Draft uploads over 200 MB are refused with a clear message; 200 MB is allowed", () => {
+  assert.throws(() => draftUploadMedia({ name: "a.mp4", type: "video/mp4", size: 200 * 1024 * 1024 + 1 }), /over 200 MB/);
+  assert.equal(draftUploadMedia({ name: "a.mp4", type: "video/mp4", size: 200 * 1024 * 1024 }).media_type, "video");
+});
+test("Uploaded videos get an automatic thumbnail unless one was chosen by hand", () => {
+  const v = { media_type: "video", media_path: "r/a.mp4" };
+  assert.equal(shouldAutoThumbnail({ ...v, thumbnail_path: null }), true);
+  assert.equal(shouldAutoThumbnail({ ...v, thumbnail_path: "r/a-thumb-1.jpg" }), false);
+  assert.equal(shouldAutoThumbnail({ ...v, thumbnail_path: "r/a-thumb-1.jpg" }, true), false);
+  assert.equal(shouldAutoThumbnail({ ...v, thumbnail_path: "r/a-autothumb-1.jpg" }, true), true);
+  assert.equal(shouldAutoThumbnail({ media_type: "image", media_path: "r/a.jpg", thumbnail_path: null }), false);
+  assert.equal(shouldAutoThumbnail({ media_type: "video", media_path: null, thumbnail_path: null }), false);
 });

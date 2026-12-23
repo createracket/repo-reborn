@@ -44,8 +44,19 @@ export const DRAFT_MEDIA_BUCKET = "report-draft-media";
 /** Signed links for the Review tab expire after an hour (the page re-signs on refresh). */
 export const DRAFT_MEDIA_URL_TTL_SECONDS = 60 * 60;
 
+/** Largest single draft upload the private bucket accepts. */
+export const DRAFT_MEDIA_MAX_BYTES = 200 * 1024 * 1024;
+/** Thumbnails made automatically from the video carry this marker, so a replaced video refreshes them but a hand-picked thumbnail is kept. */
+export const AUTO_THUMBNAIL_MARKER = "-autothumb-";
+export function shouldAutoThumbnail(d: { media_type: string; media_path: string | null; thumbnail_path: string | null }, mediaReplaced = false) {
+  if (d.media_type !== "video" || !d.media_path) return false;
+  if (!d.thumbnail_path) return true;
+  return mediaReplaced && d.thumbnail_path.includes(AUTO_THUMBNAIL_MARKER);
+}
+
 /** Some browsers supply an empty/generic MIME type for MOV files. */
-export function draftUploadMedia(file: { name: string; type: string }) {
+export function draftUploadMedia(file: { name: string; type: string; size?: number }) {
+  if (file.size !== undefined && file.size > DRAFT_MEDIA_MAX_BYTES) throw new Error("This file is over 200 MB. Compress it, or add a content link instead.");
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   const videoTypes: Record<string, string> = { mov: "video/quicktime", mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", ogv: "video/ogg" };
   const imageTypes: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", avif: "image/avif" };
