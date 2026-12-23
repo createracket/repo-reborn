@@ -9,6 +9,8 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { uploadInPieces } from "@/lib/resumable-upload";
+import { shouldUploadInPieces } from "@/lib/resumable-upload-rules";
 import { calendarEventKey, findCalendarEvent, normalizeDraftLink, sortDraftsForReview, draftUploadMedia, draftContentLabel, type DraftContentLabel, DRAFT_MEDIA_BUCKET, DRAFT_MEDIA_URL_TTL_SECONDS, AUTO_THUMBNAIL_MARKER, shouldAutoThumbnail } from "@/lib/report-review";
 import { captureVideoFrame } from "@/lib/video-thumbnail";
 
@@ -29,6 +31,7 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null);
   const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
   // Admin-only previews of privately stored uploads (path -> short-lived link).
   const [previews, setPreviews] = useState<Record<string, string>>({});
@@ -143,8 +146,13 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
       const { contentType, media_type, ext } = draftUploadMedia(file);
       thumbTried.current.add(d.id);
       const path = `${reportId}/${d.id}-${Date.now()}.${ext}`;
-      const { error } = await supabase.storage.from(DRAFT_MEDIA_BUCKET).upload(path, file, { contentType, upsert: false });
-      if (error) throw error;
+      if (shouldUploadInPieces(file.size)) {
+        setUploadPercent(0);
+        await uploadInPieces({ bucket: DRAFT_MEDIA_BUCKET, path, file, contentType, onProgress: setUploadPercent });
+      } else {
+        const { error } = await supabase.storage.from(DRAFT_MEDIA_BUCKET).upload(path, file, { contentType, upsert: false });
+        if (error) throw error;
+      }
       const old = d.media_path;
       if (!await update(d.id, { media_path: path, media_url: null, media_type }, undefined, false)) {
         await supabase.storage.from(DRAFT_MEDIA_BUCKET).remove([path]);
@@ -159,7 +167,7 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
       setUploadErrors((errors) => ({ ...errors, [d.id]: message }));
       toast.error(message);
     }
-    finally { setBusy(null); setUploading(null); }
+    finally { setBusy(null); setUploading(null); setUploadPercent(null); }
   }
   async function uploadThumbnail(d: Draft, file: File) {
     if (!file.type.startsWith("image/")) return toast.error("Thumbnail must be an image");
@@ -204,7 +212,7 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
   const renderDraft = (d: Draft) => {
             const ev = findCalendarEvent(events ?? [], d.calendar_event_key);
             return (
-              <div key={d.id} className="grid gap-4 rounded-lg border border-border p-4 md:grid-cols-[140px_1fr]">
+              <div key={d.id} data-testid={`draft-${d.id}`} className="grid gap-4 rounded-lg border border-border p-4 md:grid-cols-[140px_1fr]">
                 <div className="space-y-2">
                   <div className="aspect-[9/16] overflow-hidden rounded-md bg-muted">
                     {(() => {
@@ -216,7 +224,7 @@ export function ReportDraftSettings({ reportId, slug, events }: { reportId: stri
                     })()}
                   </div>
                   <label className="inline-flex cursor-pointer items-center gap-1 text-xs text-purple-soft hover:underline">
-                    <Upload className="size-3" /> {uploading === d.id ? "Uploading…" : d.media_path || d.media_url ? "Replace media" : "Upload photo/video"}
+                    <Upload className="size-3" /> {uploading === d.id ? (uploadPercent === null ? "Uploading…" : `Uploading… ${uploadPercent}%`) : d.media_path || d.media_url ? "Replace media" : "Upload photo/video"}
                     <input type="file" accept="image/*,video/*" className="hidden" disabled={busy === d.id}
                       onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(d, f); e.target.value = ""; }} />
                   </label>
